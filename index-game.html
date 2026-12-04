@@ -1,0 +1,3204 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090f24" />
+  <title>مأموریت زهرا در اعماق زمین | سفر به لایه‌های زمین</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #070b18;
+      touch-action: none;
+    }
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      outline: none;
+    }
+    .glass-panel {
+      background: rgba(11, 17, 38, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 240, 210, 0.18);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.52);
+    }
+    .vignette {
+      background: radial-gradient(circle at center, transparent 58%, rgba(4, 6, 14, 0.6) 100%);
+    }
+    .modal-card {
+      max-height: 90dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    @keyframes phoneRotate {
+      0%, 20% { transform: rotate(0deg); }
+      60%, 100% { transform: rotate(-90deg); }
+    }
+    .rotate-icon {
+      display: inline-block;
+      animation: phoneRotate 2.2s ease-in-out infinite;
+    }
+    @keyframes pulseScale {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .pulse-btn {
+      animation: pulseScale 1.8s ease-in-out infinite;
+    }
+    @keyframes eqWave {
+      0%, 100% { height: 5px; opacity: 0.55; }
+      50% { height: 18px; opacity: 1; }
+    }
+    .eq-bar {
+      width: 3.5px;
+      height: 5px;
+      border-radius: 999px;
+      background: #38bdf8;
+      transition: background 0.2s;
+    }
+    .speaking .eq-bar {
+      animation: eqWave 0.65s ease-in-out infinite;
+      background: #34d399;
+    }
+    .speaking .eq-bar:nth-child(2) { animation-delay: 0.14s; }
+    .speaking .eq-bar:nth-child(3) { animation-delay: 0.28s; }
+    .speaking .eq-bar:nth-child(4) { animation-delay: 0.42s; }
+
+    @media (orientation: portrait) and (max-width: 640px) {
+      #hud-top-row {
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+      }
+      #hud-layer-card {
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 8px 12px !important;
+      }
+      #hud-actions-group {
+        width: 100% !important;
+        justify-content: space-between !important;
+      }
+      #compass-box {
+        order: 3;
+        width: 100% !important;
+        justify-content: center !important;
+        padding: 5px 12px !important;
+      }
+      #larzeyar-box {
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+      #toast-box {
+        top: 195px !important;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      #hud {
+        padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important;
+      }
+      #hud-layer-card {
+        min-width: 185px !important;
+        max-width: 245px !important;
+        padding: 6px 10px !important;
+        border-radius: 14px !important;
+      }
+      #hud-layer-name {
+        font-size: 12px !important;
+        margin-top: 2px !important;
+      }
+      #hud-layer-meta {
+        font-size: 10px !important;
+        margin-top: 2px !important;
+      }
+      #hud-mission-mini {
+        margin-top: 4px !important;
+        padding-top: 3px !important;
+        font-size: 10px !important;
+      }
+      #larzeyar-box {
+        max-width: 260px !important;
+        padding: 5px 9px !important;
+      }
+      #larzeyar-text {
+        font-size: 10px !important;
+        line-height: 1.45 !important;
+        -webkit-line-clamp: 2 !important;
+      }
+      #compass-box {
+        padding: 4px 10px !important;
+      }
+      #compass-arrow {
+        width: 22px !important;
+        height: 22px !important;
+        font-size: 12px !important;
+      }
+      #compass-label {
+        font-size: 11px !important;
+      }
+      #compass-dist {
+        font-size: 9.5px !important;
+      }
+      #hud-stats-pill {
+        padding: 5px 8px !important;
+        font-size: 11px !important;
+        gap: 6px !important;
+        border-radius: 12px !important;
+      }
+      .hud-top-btn {
+        padding: 5px 7px !important;
+        font-size: 11px !important;
+        border-radius: 11px !important;
+      }
+      #interact-prompt {
+        padding: 5px 12px !important;
+        font-size: 11.5px !important;
+      }
+      .modal-card {
+        padding: 14px 16px !important;
+        border-radius: 20px !important;
+      }
+      #toast-box {
+        top: 52px !important;
+      }
+    }
+  </style>
+</head>
+<body class="text-white">
+  <canvas id="game-canvas" tabindex="0"></canvas>
+  <div class="fixed inset-0 pointer-events-none vignette z-[1]"></div>
+
+  <div id="rotate" class="fixed inset-0 z-50 hidden flex-col items-center justify-center text-center p-6 bg-[radial-gradient(circle_at_50%_40%,#1b2a6b,#050818)]">
+    <div class="rotate-icon text-7xl mb-4">📱</div>
+    <h2 class="text-xl font-black text-amber-300 mb-2">پیشنهاد: گوشی را بچرخانید</h2>
+    <p class="text-sm text-slate-200 max-w-xs leading-relaxed mb-6">
+      برای دید گسترده‌تر از لایه‌های زمین، پله‌های ارتباطی و دکمه‌های لمسی، گوشی را در حالت افقی قرار دهید.
+    </p>
+    <button id="btn-dismiss-rotate" class="px-6 py-3 rounded-2xl bg-gradient-to-l from-amber-300 to-orange-500 text-slate-950 font-black text-sm shadow-lg active:scale-95 transition">
+      باشه، همین‌طور بازی می‌کنم
+    </button>
+  </div>
+
+  <div id="hud" class="fixed inset-0 pointer-events-none hidden flex-col justify-between p-3 sm:p-4 z-10" style="padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right));">
+    <div id="hud-top-row" class="flex items-start justify-between gap-2 w-full">
+      <div id="hud-layer-card" class="glass-panel rounded-2xl px-3.5 py-2.5 min-w-[220px] sm:min-w-[285px]">
+        <div class="flex items-center justify-between gap-2">
+          <span id="hud-layer-badge" class="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/30">
+            لایه ۱ از ۵
+          </span>
+          <span id="hud-shield-badge" class="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
+            🛡️ عایق سطح ۱
+          </span>
+        </div>
+        <h2 id="hud-layer-name" class="text-xs sm:text-base font-extrabold text-amber-100 mt-1 truncate">
+          پوستهٔ زمین (سنگ‌کره)
+        </h2>
+        <div id="hud-layer-meta" class="flex items-center justify-between text-[11px] sm:text-xs text-slate-200 mt-1 gap-2">
+          <span>عمق: <strong id="hud-depth" class="text-sky-300">۰ تا ۳۵ کیلومتر</strong></span>
+          <span>دما: <strong id="hud-temp" class="text-orange-300">۲۵ °C</strong></span>
+        </div>
+        <div class="w-full h-1.5 sm:h-2 bg-white/10 rounded-full overflow-hidden mt-1.5">
+          <div id="hud-depth-bar" class="h-full bg-gradient-to-l from-amber-300 via-orange-500 to-rose-600 transition-all duration-200" style="width: 16%"></div>
+        </div>
+        <div id="hud-mission-mini" class="mt-2 pt-1.5 border-t border-white/10 text-[11px] text-amber-200/95 flex items-center justify-between gap-2">
+          <span id="hud-mission-text" class="truncate font-bold">مأموریت لایه: ۰/۳ ✔</span>
+          <span id="hud-mission-dots" class="flex items-center gap-1.5 shrink-0"></span>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center gap-1.5 shrink-0 max-w-[340px]">
+        <div id="compass-box" class="glass-panel rounded-full px-3.5 py-2 flex items-center gap-2">
+          <div id="compass-arrow" class="w-7 h-7 rounded-full bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-amber-300 font-black text-base transition-transform duration-75">
+            ➤
+          </div>
+          <div class="text-xs leading-tight">
+            <div id="compass-label" class="font-bold text-amber-100">ایستگاه علمی ۱</div>
+            <div id="compass-dist" class="text-[11px] text-slate-300">فاصله: ۱۲ متر</div>
+          </div>
+        </div>
+
+        <div id="larzeyar-box" class="glass-panel rounded-2xl px-3 py-2 w-full max-w-[320px] border border-sky-400/35 pointer-events-auto">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm">📡</span>
+              <span class="text-[11px] font-black text-sky-300">لرزه‌یار</span>
+              <span id="larzeyar-eq" class="flex items-center gap-[2.5px] h-4 px-1">
+                <i class="eq-bar"></i>
+                <i class="eq-bar"></i>
+                <i class="eq-bar"></i>
+                <i class="eq-bar"></i>
+              </span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="btn-larzeyar-replay" title="تکرار صحبت لرزه‌یار" class="px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 text-[10px] font-bold transition">
+                🔊 بگو
+              </button>
+              <button id="btn-larzeyar-toggle" title="قطع/وصل صدای لرزه‌یار" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-[10px] font-bold transition">
+                🎙️ روشن
+              </button>
+            </div>
+          </div>
+          <p id="larzeyar-text" class="text-[11px] text-slate-100 leading-relaxed line-clamp-2 m-0">
+            سلام زهرا! من لرزه‌یار هستم. همراهت می‌آیم تا لایه‌های زمین را کشف کنیم.
+          </p>
+        </div>
+      </div>
+
+      <div id="hud-actions-group" class="flex flex-wrap items-center justify-end gap-1.5 pointer-events-auto">
+        <div id="hud-stats-pill" class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-2.5 text-xs sm:text-sm font-extrabold">
+          <span title="ستاره">⭐ <span id="hud-stars" class="text-amber-300">۰</span></span>
+          <span title="الماس">💎 <span id="hud-diamonds" class="text-cyan-300">۲</span></span>
+          <span title="امتیاز" class="hidden xl:inline">🏆 <span id="hud-score" class="text-emerald-300">۰</span></span>
+        </div>
+
+        <button id="btn-open-shop" class="hud-top-btn glass-panel rounded-2xl px-3 py-2 text-xs sm:text-sm font-extrabold text-amber-200 border-amber-400/45 hover:bg-amber-400/20 active:scale-95 transition">
+          🎒 فروشگاه
+        </button>
+        <button id="btn-open-zones" class="hud-top-btn glass-panel rounded-2xl px-3 py-2 text-xs sm:text-sm font-bold text-sky-200 hover:bg-white/10 active:scale-95 transition">
+          🗺️ منطقه‌ها
+        </button>
+        <button id="btn-pause" title="توقف" class="hud-top-btn glass-panel rounded-2xl p-2 text-slate-100 hover:bg-white/10 active:scale-95 transition">
+          ⏸
+        </button>
+        <button id="btn-sound" title="صدا" class="hud-top-btn glass-panel rounded-2xl p-2 text-amber-200 hover:bg-white/10 active:scale-95 transition">
+          🔊
+        </button>
+        <button id="btn-fullscreen" title="تمام‌صفحه" class="hud-top-btn glass-panel rounded-2xl p-2 text-sky-200 hover:bg-white/10 active:scale-95 transition">
+          ⛶
+        </button>
+        <button id="btn-help-hud" title="راهنما" class="hud-top-btn glass-panel rounded-2xl px-3 py-2 text-xs font-bold text-slate-100 hover:bg-white/10 active:scale-95 transition">
+          ؟
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-col items-center gap-1.5 z-20">
+      <div id="interact-prompt" class="hidden glass-panel border-amber-400/70 rounded-2xl px-5 py-2 text-xs sm:text-sm font-bold text-amber-200 items-center gap-2.5 shadow-[0_0_25px_rgba(251,191,36,0.35)]">
+        <kbd class="px-2 py-0.5 rounded-lg bg-amber-300 text-slate-950 font-black text-xs">E</kbd>
+        <span id="interact-text">بررسی ایستگاه علمی</span>
+      </div>
+
+      <div class="hidden md:flex glass-panel rounded-full px-5 py-1.5 text-xs text-slate-200/90 items-center gap-4">
+        <span><strong class="text-amber-300">WASD / جهت‌نما:</strong> حرکت</span>
+        <span class="opacity-35">|</span>
+        <span><strong class="text-amber-300">Shift:</strong> دویدن</span>
+        <span class="opacity-35">|</span>
+        <span><strong class="text-amber-300">Space:</strong> پرش</span>
+        <span class="opacity-35">|</span>
+        <span><strong class="text-amber-300">ماوس:</strong> چرخش دوربین</span>
+        <span class="opacity-35">|</span>
+        <span><strong class="text-amber-300">E:</strong> گفت‌وگو و آزمون</span>
+      </div>
+    </div>
+
+    <div id="touch-layer" class="fixed inset-0 pointer-events-none z-10 hidden">
+      <div id="joy-area" class="pointer-events-auto fixed left-0 bottom-0 w-1/2 h-[65dvh]">
+        <div id="joy-base" class="fixed w-28 h-28 rounded-full glass-panel flex items-center justify-center transition-opacity duration-150 opacity-65" style="left: max(20px, env(safe-area-inset-left)); bottom: max(20px, env(safe-area-inset-bottom));">
+          <div class="w-16 h-16 rounded-full border border-white/15"></div>
+          <div id="joy-knob" class="absolute w-11 h-11 rounded-full bg-gradient-to-br from-amber-300 to-orange-500 border-2 border-white/80 shadow-lg"></div>
+        </div>
+      </div>
+
+      <div id="cam-touch-area" class="pointer-events-auto fixed right-0 bottom-0 w-1/2 h-[72dvh]"></div>
+
+      <div class="pointer-events-auto fixed flex flex-col items-end gap-2.5 z-20" style="right: max(18px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));">
+        <button id="btn-touch-interact" class="hidden w-[62px] h-[62px] rounded-full bg-gradient-to-br from-amber-300 to-orange-500 text-slate-950 font-black text-xs shadow-xl border-2 border-white/80 pulse-btn flex items-center justify-center text-center leading-tight">
+          تعامل<br>🔬
+        </button>
+        <div class="flex items-center gap-2.5">
+          <button id="btn-touch-sprint" class="w-12 h-12 rounded-full glass-panel text-[11px] font-extrabold text-amber-100 flex items-center justify-center active:scale-95">
+            دویدن
+          </button>
+          <button id="btn-touch-jump" class="w-[68px] h-[68px] rounded-full bg-gradient-to-br from-sky-500 to-indigo-700 border-2 border-amber-200/70 font-black text-sm shadow-xl active:scale-90 flex items-center justify-center">
+            پرش
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <div id="start-screen" class="fixed inset-0 z-20 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4">
+    <div class="glass-panel modal-card rounded-3xl p-5 sm:p-8 max-w-lg w-full border border-amber-300/30">
+      <span class="inline-block px-3.5 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30 mb-2.5">
+        علوم تجربی پایه ششم • درس چهارم: سفر به اعماق زمین
+      </span>
+      <h1 class="text-2xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-l from-amber-200 via-amber-400 to-orange-400 leading-tight mb-2.5">
+        مأموریت زهرا در اعماق زمین
+      </h1>
+      <p class="text-xs sm:text-base text-slate-200 leading-relaxed mb-4">
+        همراه <strong>زهرا</strong> و دستیار سخنگوی <strong>لرزه‌یار 📡</strong> در ۵ تالار گسترده از سطح تا مرکز زمین کاوش کن! در هر لایه ستاره و الماس جمع کن، به ۲ پرسش هر ایستگاه پاسخ بده تا تیک سبز ✔ بگیرد و از <strong>پله‌های ۱۶ پله‌ای</strong> به لایه پایین‌تر برو.
+      </p>
+      <div class="flex flex-wrap gap-2 text-xs mb-5">
+        <span class="px-3 py-1 rounded-full bg-white/10">🧕 مقنعه سفید و مانتوی فرم</span>
+        <span class="px-3 py-1 rounded-full bg-white/10">📡 دستیار سخنگوی لرزه‌یار</span>
+        <span class="px-3 py-1 rounded-full bg-white/10">📝 ۲ پرسش در هر ایستگاه</span>
+      </div>
+      <div class="flex flex-wrap gap-2.5">
+        <button id="btn-start-game" class="flex-1 py-3 px-6 rounded-2xl bg-gradient-to-l from-amber-300 to-orange-500 text-slate-950 font-black text-base shadow-[0_8px_25px_rgba(245,158,11,0.45)] hover:brightness-110 active:scale-95 transition">
+          ▶ شروع ماجراجویی
+        </button>
+        <button id="btn-menu-shop" class="py-3 px-4 rounded-2xl glass-panel text-amber-200 font-bold text-sm hover:bg-white/10 transition">
+          🎒 فروشگاه
+        </button>
+        <button id="btn-show-help" class="py-3 px-4 rounded-2xl glass-panel text-slate-100 font-bold text-sm hover:bg-white/10 transition">
+          راهنما
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="zones-modal" class="fixed inset-0 z-30 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4">
+    <div class="glass-panel modal-card rounded-3xl p-5 sm:p-6 max-w-lg w-full border border-white/20">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg sm:text-xl font-black text-amber-300">🗺️ لایه‌های سفر به اعماق زمین</h3>
+        <span class="text-xs text-slate-300">وضعیت تیک‌های هر لایه</span>
+      </div>
+      <div id="zones-list" class="grid gap-2.5 mb-4"></div>
+      <div class="flex justify-end">
+        <button id="btn-close-zones" class="px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm">
+          بستن
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause-modal" class="fixed inset-0 z-30 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-panel modal-card rounded-3xl p-6 max-w-sm w-full text-center border border-white/20">
+      <h3 class="text-xl font-black text-amber-300 mb-4">⏸ بازی متوقف شد</h3>
+      <div class="flex flex-col gap-2.5">
+        <button id="btn-resume-game" class="w-full py-3 rounded-xl bg-gradient-to-l from-amber-300 to-orange-500 text-slate-950 font-extrabold text-sm">
+          ▶ ادامهٔ بازی
+        </button>
+        <button id="btn-pause-shop" class="w-full py-3 rounded-xl glass-panel text-amber-200 font-bold text-sm">
+          🎒 فروشگاه لباس و عایق
+        </button>
+        <button id="btn-pause-zones" class="w-full py-3 rounded-xl glass-panel text-sky-200 font-bold text-sm">
+          🗺️ فهرست لایه‌ها
+        </button>
+        <button id="btn-pause-restart" class="w-full py-3 rounded-xl glass-panel text-slate-200 font-bold text-sm">
+          🔁 بازگشت به نقطه شروع این لایه
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="shop-modal" class="fixed inset-0 z-30 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4">
+    <div class="glass-panel modal-card rounded-3xl p-5 sm:p-7 max-w-2xl w-full border border-amber-300/35">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/15 mb-4">
+        <div>
+          <h3 class="text-lg sm:text-2xl font-black text-amber-300">🎒 فروشگاه لباس و تجهیزات زهرا</h3>
+          <p class="text-xs text-slate-300 mt-0.5">با الماس‌های جمع‌آوری‌شده رنگ لباس را تغییر دهید و عایق حرارتی بخرید</p>
+        </div>
+        <div class="flex items-center gap-3 bg-white/10 px-4 py-1.5 rounded-2xl text-sm font-black">
+          <span>💎 <span id="shop-diamonds" class="text-cyan-300">۰</span></span>
+          <span>⭐ <span id="shop-stars" class="text-amber-300">۰</span></span>
+        </div>
+      </div>
+
+      <div class="mb-5">
+        <h4 class="text-xs sm:text-sm font-extrabold text-orange-300 mb-2.5">
+          🛡️ لباس عایق حرارتی (ضروری برای باز کردن پله‌های لایه‌های عمیق و داغ)
+        </h4>
+        <div id="shop-shields-list" class="grid sm:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <div class="mb-5">
+        <h4 class="text-xs sm:text-sm font-extrabold text-sky-300 mb-2.5">
+          🧕 رنگ مقنعه، مانتوی فرم و کوله‌پشتی زهرا
+        </h4>
+        <div id="shop-outfits-list" class="grid sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <div class="flex justify-end">
+        <button id="btn-close-shop" class="px-6 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm hover:brightness-110">
+          بازگشت به بازی ✔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="barrier-modal" class="fixed inset-0 z-30 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-panel modal-card rounded-3xl p-6 max-w-md w-full text-center border border-orange-400/50">
+      <div class="text-4xl sm:text-5xl mb-2">🔒🪜</div>
+      <h3 id="barrier-title" class="text-lg sm:text-xl font-black text-orange-300 mb-2">راه پله‌ها بسته است</h3>
+      <p id="barrier-desc" class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-5"></p>
+      <div class="flex gap-2.5 justify-center">
+        <button id="btn-barrier-shop" class="flex-1 py-3 rounded-xl bg-gradient-to-l from-amber-300 to-orange-500 text-slate-950 font-extrabold text-sm">
+          🎒 باز کردن فروشگاه
+        </button>
+        <button id="btn-barrier-close" class="py-3 px-4 rounded-xl glass-panel text-slate-200 font-bold text-sm">
+          ادامه کاوش
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="help-modal" class="fixed inset-0 z-30 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-panel modal-card rounded-3xl p-5 sm:p-6 max-w-md w-full border border-white/20">
+      <h3 class="text-lg sm:text-xl font-extrabold text-amber-300 mb-3">🎮 راهنمای بازی و کنترل‌ها</h3>
+      <ul class="space-y-2 text-xs sm:text-sm text-slate-200 leading-relaxed mb-5">
+        <li>• <strong class="text-sky-300">لرزه‌یار سخنگو 📡:</strong> دستیار صوتی کنار صفحه هنگام ورود به لایه‌ها، باز کردن ایستگاه‌ها و پاسخ به سؤال‌ها صحبت می‌کند و با دکمه «🔊 بگو» پیام را تکرار می‌کند.</li>
+        <li>• <strong class="text-amber-200">۲ پرسش در هر ایستگاه و تیک سبز ✔:</strong> در هر ایستگاه پس از درسنامه، به <b>۲ پرسش</b> پاسخ می‌دهید و پس از تکمیل هر دو، تیک سبز (✔) ثبت می‌شود.</li>
+        <li>• <strong class="text-cyan-300">پله‌های ۱۶ پله‌ای و فروشگاه:</strong> پس از تکمیل ایستگاه‌های لایه و تهیه عایق حرارتی لازم با الماس‌ها 💎، پله‌های پایین‌رو باز می‌شوند.</li>
+        <li>• <strong class="text-emerald-300">کنترل‌ها:</strong> کیبورد (WASD / جهت‌نما + Space + E) و در موبایل جوی‌استیک چپ، چرخش دوربین در نیمه راست و دکمه‌های پرش و تعامل.</li>
+      </ul>
+      <button id="btn-close-help" class="w-full py-3 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm">
+        متوجه شدم
+      </button>
+    </div>
+  </div>
+
+  <div id="station-modal" class="fixed inset-0 z-30 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4">
+    <div class="glass-panel modal-card rounded-3xl p-5 sm:p-7 max-w-xl w-full border border-amber-300/35">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-3">
+          <div id="st-icon" class="w-11 h-11 rounded-2xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-2xl shrink-0">
+            🔬
+          </div>
+          <div>
+            <span id="st-layer-tag" class="text-xs font-bold text-amber-300">لایه اول</span>
+            <h3 id="st-title" class="text-base sm:text-xl font-black text-white">ایستگاه علمی</h3>
+          </div>
+        </div>
+        <button id="btn-st-speak" title="خواندن درسنامه توسط لرزه‌یار" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/35 text-sky-200 text-xs font-bold shrink-0">
+          📡 صدای لرزه‌یار
+        </button>
+      </div>
+
+      <div id="st-lesson-box">
+        <p id="st-lesson-text" class="text-xs sm:text-base text-slate-200 leading-7 sm:leading-8 bg-white/5 rounded-2xl p-3.5 sm:p-4 border border-white/10 mb-4"></p>
+        <div class="flex justify-end gap-2">
+          <button id="btn-st-later" class="px-4 py-2.5 rounded-xl glass-panel text-xs sm:text-sm font-semibold text-slate-300 hover:bg-white/10">
+            بعداً
+          </button>
+          <button id="btn-st-quiz" class="px-5 py-2.5 rounded-xl bg-gradient-to-l from-amber-300 to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm">
+            شروع ۲ پرسش ایستگاه ←
+          </button>
+        </div>
+      </div>
+
+      <div id="st-quiz-box" class="hidden">
+        <div id="st-q-progress" class="text-xs font-bold text-amber-300 mb-1">پرسش ۱ از ۲</div>
+        <h4 id="st-q-text" class="text-sm sm:text-lg font-extrabold text-white leading-relaxed mb-3"></h4>
+        <div id="st-options" class="grid gap-2"></div>
+        <div id="st-feedback" class="hidden mt-3 p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed"></div>
+        <div id="st-next-row" class="hidden mt-3 flex justify-end">
+          <button id="btn-st-next" class="px-5 py-2.5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm">
+            پرسش بعدی ←
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="victory-modal" class="fixed inset-0 z-30 hidden items-center justify-center bg-black/75 backdrop-blur-md p-4">
+    <div class="glass-panel modal-card rounded-3xl p-6 sm:p-8 max-w-md w-full text-center border border-amber-300/45">
+      <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-3 rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-orange-500 flex items-center justify-center text-3xl sm:text-4xl shadow-[0_0_35px_rgba(251,191,36,0.75)]">
+        🏅
+      </div>
+      <h2 class="text-xl sm:text-2xl font-black text-amber-300 mb-2">تبریک زهرا! به مرکز زمین رسیدی</h2>
+      <p class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-4">
+        از تمام ۵ لایهٔ زمین و پله‌های ارتباطی گذشتی و به عمق ۶,۴۰۰ کیلومتری (هستهٔ داخلی جامد) رسیدی! نشان <strong class="text-amber-300">«کاوشگر حرفه‌ای زمین»</strong> مال توست.
+      </p>
+      <div class="grid grid-cols-3 gap-2 mb-5 text-center">
+        <div class="bg-white/10 rounded-2xl p-2">
+          <div id="vic-stars" class="text-base sm:text-lg font-black text-amber-300">۰</div>
+          <div class="text-[11px] text-slate-300">⭐ ستاره</div>
+        </div>
+        <div class="bg-white/10 rounded-2xl p-2">
+          <div id="vic-diamonds" class="text-base sm:text-lg font-black text-cyan-300">۰</div>
+          <div class="text-[11px] text-slate-300">💎 الماس</div>
+        </div>
+        <div class="bg-white/10 rounded-2xl p-2">
+          <div id="vic-score" class="text-base sm:text-lg font-black text-emerald-300">۰</div>
+          <div class="text-[11px] text-slate-300">🏆 امتیاز</div>
+        </div>
+      </div>
+      <div class="flex gap-2.5 justify-center">
+        <button id="btn-restart-all" class="flex-1 py-3 rounded-xl bg-gradient-to-l from-amber-300 to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm">
+          سفر دوباره از سطح زمین
+        </button>
+        <button id="btn-explore-core" class="py-3 px-4 rounded-xl glass-panel text-slate-100 font-semibold text-xs sm:text-sm">
+          گشت‌وگذار آزاد
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const toFa = (n) => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const IS_TOUCH = (() => {
+      try {
+        return matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+      } catch (e) {
+        return false;
+      }
+    })();
+
+    let rotateDismissed = false;
+
+    function getViewportSize() {
+      const vv = window.visualViewport;
+      const w = Math.max(1, Math.round(vv ? vv.width : window.innerWidth));
+      const h = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
+      return { w, h };
+    }
+
+    function checkOrientationOverlay() {
+      const rotEl = document.getElementById('rotate');
+      if (!rotEl) return;
+      const { w, h } = getViewportSize();
+      const isPortrait = h > w;
+
+      if (IS_TOUCH && isPortrait && !rotateDismissed) {
+        rotEl.classList.remove('hidden');
+        rotEl.classList.add('flex');
+      } else {
+        rotEl.classList.add('hidden');
+        rotEl.classList.remove('flex');
+      }
+
+      const touchLayer = document.getElementById('touch-layer');
+      if (touchLayer) {
+        if (IS_TOUCH && state.mode === 'play') {
+          touchLayer.classList.remove('hidden');
+        } else {
+          touchLayer.classList.add('hidden');
+        }
+      }
+    }
+
+    function syncRendererViewport() {
+      if (!renderer || !camera) return;
+      const { w, h } = getViewportSize();
+      const aspect = w / h;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_TOUCH ? 1.75 : 2));
+      renderer.setSize(w, h, false);
+      camera.aspect = aspect;
+      camera.fov = aspect < 1 ? 66 : (h < 480 ? 54 : 58);
+      camera.updateProjectionMatrix();
+      checkOrientationOverlay();
+    }
+
+    function scheduleOrientationSync() {
+      syncRendererViewport();
+      setTimeout(syncRendererViewport, 50);
+      setTimeout(syncRendererViewport, 250);
+    }
+
+    window.addEventListener('resize', scheduleOrientationSync);
+    window.addEventListener('orientationchange', scheduleOrientationSync);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', scheduleOrientationSync);
+    }
+    if (screen.orientation && screen.orientation.addEventListener) {
+      screen.orientation.addEventListener('change', scheduleOrientationSync);
+    }
+
+    document.getElementById('btn-dismiss-rotate').addEventListener('click', () => {
+      rotateDismissed = true;
+      checkOrientationOverlay();
+    });
+
+    const OUTFIT_ITEMS = [
+      {
+        id: 'navy',
+        name: 'فرم کلاسیک (سرمه‌ای و مقنعه سفید)',
+        desc: 'مانتوی سرمه‌ای، مقنعه سفید و کوله‌پشتی صورتی',
+        costDiamonds: 0,
+        coatHex: 0x172554,
+        trimHex: 0x1e3a8a,
+        scarfHex: 0xf8fafc,
+        packHex: 0xec4899,
+        swatch: 'linear-gradient(135deg, #f8fafc 45%, #172554 55%)'
+      },
+      {
+        id: 'teal',
+        name: 'طرح فیروزه‌ای',
+        desc: 'مانتوی فیروزه‌ای، مقنعه سفید و کوله یاسی',
+        costDiamonds: 3,
+        coatHex: 0x0f766e,
+        trimHex: 0x14b8a6,
+        scarfHex: 0xf8fafc,
+        packHex: 0xa855f7,
+        swatch: 'linear-gradient(135deg, #f8fafc 45%, #0f766e 55%)'
+      },
+      {
+        id: 'lavender',
+        name: 'طرح یاسی',
+        desc: 'مانتوی یاسی، مقنعه کرم و کوله صورتی',
+        costDiamonds: 5,
+        coatHex: 0x6d28d9,
+        trimHex: 0x8b5cf6,
+        scarfHex: 0xfef3c7,
+        packHex: 0xec4899,
+        swatch: 'linear-gradient(135deg, #fef3c7 45%, #6d28d9 55%)'
+      },
+      {
+        id: 'emerald',
+        name: 'طرح زمردی',
+        desc: 'مانتوی سبز زمردی، مقنعه سفید و کوله طلایی',
+        costDiamonds: 7,
+        coatHex: 0x065f46,
+        trimHex: 0x10b981,
+        scarfHex: 0xf8fafc,
+        packHex: 0xf59e0b,
+        swatch: 'linear-gradient(135deg, #f8fafc 45%, #065f46 55%)'
+      },
+      {
+        id: 'crimson',
+        name: 'طرح زرشکی',
+        desc: 'مانتوی زرشکی، مقنعه نقره‌ای و کوله سرمه‌ای',
+        costDiamonds: 10,
+        coatHex: 0x881337,
+        trimHex: 0xe11d48,
+        scarfHex: 0xe2e8f0,
+        packHex: 0x1e3a8a,
+        swatch: 'linear-gradient(135deg, #e2e8f0 45%, #881337 55%)'
+      }
+    ];
+
+    const SHIELD_ITEMS = [
+      {
+        level: 1,
+        name: 'عایق سطح ۱ (پایه)',
+        desc: 'مقاوم تا ۱,۵۰۰ درجه (مناسب پوسته و سست‌کره)',
+        costDiamonds: 0
+      },
+      {
+        level: 2,
+        name: 'عایق سطح ۲ (گوشته)',
+        desc: 'مقاوم تا ۳,۰۰۰ درجه (باز کردن پله‌های گوشته پایینی)',
+        costDiamonds: 4
+      },
+      {
+        level: 3,
+        name: 'عایق سطح ۳ (هسته)',
+        desc: 'مقاوم تا ۶,۰۰۰ درجه (باز کردن پله‌های هسته خارجی و داخلی)',
+        costDiamonds: 8
+      }
+    ];
+
+    const ZONES_DATA = [
+      {
+        id: 0,
+        name: 'پوستهٔ زمین (سنگ‌کره)',
+        depthLabel: '۰ تا ۳۵ کیلومتر',
+        tempLabel: '۲۵ °C',
+        progressPct: 16,
+        yLevel: 0,
+        radius: 23,
+        reqShield: 1,
+        nextShieldReq: 1,
+        fogColor: 0x1a242b,
+        bgColor: 0x131b22,
+        headlamp: 0.75,
+        larzeyarIntro: 'سلام زهرا! به پوسته زمین خوش آمدی. اینجا لایه‌ای است که روی آن زندگی می‌کنیم و منابع ارزشمندی دارد. به ایستگاه‌ها سر بزن و به ۲ سؤال هر ایستگاه جواب بده.',
+        stations: [
+          {
+            id: 'z1s1', x: -11, z: -7, icon: '📈',
+            title: 'ایستگاه ۱: امواج لرزه‌ای و کانون زمین‌لرزه',
+            lesson: 'سفر به اعماق زمین با سفر به فضا متفاوت است و بهترین وسیلهٔ شناخت درون زمین، «امواج لرزه‌ای» است. امواج لرزه‌ای در اثر شکستن ناگهانی سنگ‌های درون زمین هنگام زمین‌لرزه ایجاد می‌شوند و به محل آزاد شدن انرژی زمین‌لرزه «کانون زمین‌لرزه» می‌گویند.',
+            questions: [
+              {
+                q: 'بهترین وسیله برای شناخت ویژگی‌های درون زمین چیست؟',
+                options: ['مطالعهٔ امواج لرزه‌ای', 'کندن چاهی تا مرکز زمین', 'عکس‌برداری با ماهواره', 'اندازه‌گیری ارتفاع کوه‌ها'],
+                correct: 0,
+                exp: 'امواج لرزه‌ای هنگام عبور از لایه‌های مختلف زمین تغییر سرعت می‌دهند و ساختار درون زمین را آشکار می‌کنند.'
+              },
+              {
+                q: 'به محل آزاد شدن انرژی زمین‌لرزه در درون زمین چه می‌گویند؟',
+                options: ['کانون زمین‌لرزه', 'سنگ‌کره', 'خمیرکره', 'هستهٔ درونی'],
+                correct: 0,
+                exp: 'محل شکستن ناگهانی سنگ‌ها و آزاد شدن انرژی زمین‌لرزه «کانون زمین‌لرزه» نام دارد.'
+              }
+            ]
+          },
+          {
+            id: 'z1s2', x: 12, z: -4, icon: '⚡',
+            title: 'ایستگاه ۲: سرعت امواج و میز آهنی',
+            lesson: 'امواج لرزه‌ای در مواد سخت و متراکم (جامدات) تندتر و در مواد نرم و کم‌تراکم (مایع و گاز) کندتر عبور می‌کنند؛ پس ترتیب سرعت امواج «گاز < مایع < جامد» است. همچنین امواج صوتی مانند امواج لرزه‌ای از اجسام فلزی مثل میز آهنی سریع‌تر از چوب و پلاستیک عبور می‌کنند.',
+            questions: [
+              {
+                q: 'ترتیب سرعت عبور امواج لرزه‌ای در سه حالت ماده چگونه است؟',
+                options: ['گاز < مایع < جامد', 'جامد < مایع < گاز', 'مایع < جامد < گاز', 'در هر سه حالت یکسان است'],
+                correct: 0,
+                exp: 'سرعت امواج در جامدات بیشتر از مایعات و در مایعات بیشتر از گازهاست.'
+              },
+              {
+                q: 'امواج صوتی مانند امواج لرزه‌ای از کدام جسم سریع‌تر عبور می‌کنند؟',
+                options: ['میز آهنی', 'تخته چوبی', 'صفحه پلاستیکی', 'هوای اتاق'],
+                correct: 0,
+                exp: 'امواج از مواد فلزی و متراکم مثل میز آهنی سریع‌تر از چوب و پلاستیک عبور می‌کنند.'
+              }
+            ]
+          },
+          {
+            id: 'z1s3', x: 6.5, z: -14, icon: '🧱',
+            title: 'ایستگاه ۳: پوسته، منابع آن و سنگ‌کره',
+            lesson: 'پوسته لایه‌ای است که ما روی آن زندگی می‌کنیم و مواد باارزشی مثل ذخایر نفت، گاز، زغال‌سنگ، معادن فلزی و غیرفلزی و سفره‌های آب زیرزمینی را در خود دارد. پوسته به همراه بخش جامد بالایی گوشته، «سنگ‌کره» (حدود ۱۰۰ کیلومتر) را می‌سازد.',
+            questions: [
+              {
+                q: 'کدام مورد از مواد باارزش موجود در پوستهٔ زمین است؟',
+                options: ['ذخایر نفت، گاز، زغال‌سنگ و آب زیرزمینی', 'فقط آهن و نیکل مذاب', 'ابرهای جو زمین', 'گوشتهٔ زیرین جامد'],
+                correct: 0,
+                exp: 'پوستهٔ زمین دارای ذخایر نفت، گاز، زغال‌سنگ، معادن فلزی و غیرفلزی و سفره‌های آب زیرزمینی است.'
+              },
+              {
+                q: 'سنگ‌کره از چه بخش‌هایی تشکیل شده و ضخامت آن حدوداً چقدر است؟',
+                options: ['پوسته + بخش جامد بالایی گوشته (حدود ۱۰۰ کیلومتر)', 'فقط خمیرکره (حدود ۲۵۰ کیلومتر)', 'هستهٔ بیرونی + هستهٔ داخلی (حدود ۶,۴۰۰ کیلومتر)', 'فقط پوستهٔ اقیانوسی (حدود ۱۰ کیلومتر)'],
+                correct: 0,
+                exp: 'سنگ‌کره شامل پوسته و بخش جامد بالایی گوشته است و ضخامت آن تقریباً ۱۰۰ کیلومتر است.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 1,
+        name: 'سست‌کره (گوشتهٔ بالایی)',
+        depthLabel: '۱۰۰ تا ۳۵۰ کیلومتر',
+        tempLabel: '۱,۱۰۰ °C',
+        progressPct: 35,
+        yLevel: -8,
+        radius: 24,
+        reqShield: 1,
+        nextShieldReq: 2,
+        fogColor: 0x381910,
+        bgColor: 0x261009,
+        headlamp: 1.6,
+        larzeyarIntro: 'لرزه‌یار اینجا است! وارد خمیرکره یا سست‌کره شدیم؛ لایه‌ای خمیری و داغ که سنگ‌کره روی آن حرکت می‌کند. هر ایستگاه ۲ سؤال دارد!',
+        stations: [
+          {
+            id: 'z2s1', x: -12, z: -58, icon: '🟠',
+            title: 'ایستگاه ۴: خمیرکره (سست‌کره) و ضخامت آن',
+            lesson: 'به خمیرکره «سست‌کره» نیز می‌گویند. این بخش از زیر سنگ‌کره شروع می‌شود و تا عمق حدود ۳۵۰ کیلومتری ادامه دارد و حالت خمیری دارد.',
+            questions: [
+              {
+                q: 'نام دیگر خمیرکره چیست و چه حالتی دارد؟',
+                options: ['سست‌کره با حالت خمیری', 'سنگ‌کره با حالت گازی', 'هستهٔ داخلی با حالت مایع', 'پوسته با حالت یخی'],
+                correct: 0,
+                exp: 'به خمیرکره سست‌کره هم می‌گویند و مواد آن حالت خمیری دارند.'
+              },
+              {
+                q: 'خمیرکره از زیر سنگ‌کره تا چه عمقی ادامه دارد؟',
+                options: ['تا عمق حدود ۳۵۰ کیلومتری', 'تا عمق حدود ۱۰۰ کیلومتری', 'تا عمق حدود ۲,۹۰۰ کیلومتری', 'تا مرکز ۶,۴۰۰ کیلومتری'],
+                correct: 0,
+                exp: 'خمیرکره از زیر سنگ‌کره آغاز می‌شود و تا عمق حدود ۳۵۰ کیلومتری ادامه پیدا می‌کند.'
+              }
+            ]
+          },
+          {
+            id: 'z2s2', x: 13, z: -61, icon: '🔥',
+            title: 'ایستگاه ۵: گوشتهٔ بالایی و منشأ آتشفشان',
+            lesson: 'به مجموع خمیرکره و بخش جامد بالای گوشته، «گوشتهٔ بالایی» می‌گویند. خمیرکره منشأ بیشتر آتشفشان‌ها و زمین‌لرزه‌هاست.',
+            questions: [
+              {
+                q: 'گوشتهٔ بالایی از چه بخش‌هایی تشکیل شده است؟',
+                options: ['خمیرکره + بخش جامد بالای گوشته', 'هستهٔ خارجی + هستهٔ داخلی', 'فقط گوشتهٔ زیرین', 'پوسته + هستهٔ بیرونی'],
+                correct: 0,
+                exp: 'مجموع خمیرکره و بخش جامد بالای گوشته، گوشتهٔ بالایی را می‌سازد.'
+              },
+              {
+                q: 'منشأ بیشتر آتشفشان‌ها و زمین‌لرزه‌ها کدام لایه است؟',
+                options: ['خمیرکره (سست‌کره)', 'هستهٔ درونی', 'پوستهٔ سطحی', 'هستهٔ بیرونی'],
+                correct: 0,
+                exp: 'خمیرکره منشأ بیشتر آتشفشان‌ها و زمین‌لرزه‌هاست.'
+              }
+            ]
+          },
+          {
+            id: 'z2s3', x: 0, z: -73, icon: '🧩',
+            title: 'ایستگاه ۶: آزمایش یونولیت و حرکت سنگ‌کره',
+            lesson: 'سنگ‌کره یک تکه نیست و از قطعاتی تشکیل شده که روی خمیرکره حرکت می‌کنند. برای شبیه‌سازی می‌توان دو قطعه یونولیت را روی آب قرار داد که می‌توانند از هم دور شوند، به هم نزدیک شوند یا در کنار هم بلغزند؛ حرکت قطعات سنگ‌کره باعث زلزله و آتشفشان می‌شود.',
+            questions: [
+              {
+                q: 'در آزمایش شبیه‌سازی حرکت سنگ‌کره، دو قطعه یونولیت روی آب چه حرکت‌هایی می‌توانند داشته باشند؟',
+                options: ['دور شدن از هم، نزدیک شدن به هم و لغزیدن در کنار هم', 'فقط چرخش به دور خود', 'فقط فرو رفتن به زیر آب', 'هیچ حرکتی ندارند'],
+                correct: 0,
+                exp: 'قطعات سنگ‌کره روی خمیرکره می‌توانند از هم دور شوند، به هم نزدیک شوند یا در کنار هم بلغزند.'
+              },
+              {
+                q: 'حرکت قطعات سنگ‌کره روی خمیرکره باعث پیدایش چه پدیده‌هایی می‌شود؟',
+                options: ['زمین‌لرزه و آتشفشان', 'بارش برف و تگرگ', 'فصول سال', 'جزر و مد دریا'],
+                correct: 0,
+                exp: 'حرکت قطعات سنگ‌کره روی خمیرکره باعث ایجاد زمین‌لرزه و آتشفشان می‌شود.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 2,
+        name: 'گوشتهٔ پایینی (متراکم و جامد)',
+        depthLabel: '۶۶۰ تا ۲,۸۹۰ کیلومتر',
+        tempLabel: '۲,۴۰۰ °C',
+        progressPct: 58,
+        yLevel: -16,
+        radius: 24,
+        reqShield: 2,
+        nextShieldReq: 3,
+        fogColor: 0x3b1424,
+        bgColor: 0x260c17,
+        headlamp: 1.9,
+        larzeyarIntro: 'لرزه‌یار در گوشته زیرین! اینجا از عمق ۳۵۰ تا ۲,۹۰۰ کیلومتر ادامه دارد و با وجود گرمای زیاد، جامد است. به یاد داشته باش برای پله بعدی عایق سطح ۳ لازم است.',
+        stations: [
+          {
+            id: 'z3s1', x: -13, z: -120, icon: '💎',
+            title: 'ایستگاه ۷: گوشتهٔ زیرین و حالت جامد آن',
+            lesson: 'گوشتهٔ زیرین از زیر خمیرکره (عمق حدود ۳۵۰ کیلومتری) شروع می‌شود و تا ابتدای هستهٔ خارجی (عمق حدود ۲,۹۰۰ کیلومتری) ادامه دارد و حالت جامد دارد.',
+            questions: [
+              {
+                q: 'گوشتهٔ زیرین بین چه عمق‌هایی قرار دارد؟',
+                options: ['از حدود ۳۵۰ تا حدود ۲,۹۰۰ کیلومتری', 'از ۰ تا ۱۰۰ کیلومتری', 'از ۵,۱۰۰ تا ۶,۴۰۰ کیلومتری', 'از ۱۰۰ تا ۳۵۰ کیلومتری'],
+                correct: 0,
+                exp: 'گوشتهٔ زیرین از زیر خمیرکره (حدود ۳۵۰ کیلومتر) تا ابتدای هستهٔ خارجی (حدود ۲,۹۰۰ کیلومتر) ادامه دارد.'
+              },
+              {
+                q: 'گوشتهٔ زیرین چه حالت فیزیکی دارد؟',
+                options: ['جامد', 'مایع', 'گازی', 'فقط بخار'],
+                correct: 0,
+                exp: 'گوشتهٔ زیرین حالت جامد دارد.'
+              }
+            ]
+          },
+          {
+            id: 'z3s2', x: 13, z: -123, icon: '🌍',
+            title: 'ایستگاه ۸: تقسیم‌بندی شیمیایی و حالت مواد',
+            lesson: 'لایهٔ میانی زمین یعنی «گوشته»، از زیر پوسته آغاز می‌شود و تا هسته ادامه دارد و جنس سنگ‌های آن با پوسته و هسته متفاوت است. در کل، لایه‌های زمین از نظر ترکیب شیمیایی ۳ لایه (پوسته، گوشته، هسته) و از نظر حالت مواد ۵ لایه‌اند.',
+            questions: [
+              {
+                q: 'گوشته چه جایگاهی دارد و جنس سنگ‌های آن چگونه است؟',
+                options: ['لایهٔ میانی است و جنس سنگ‌هایش با پوسته و هسته متفاوت است', 'بیرونی‌ترین لایه است و جنسش فقط آب است', 'مرکز زمین است و فقط از گاز است', 'بالای جو زمین قرار دارد'],
+                correct: 0,
+                exp: 'گوشته لایهٔ میانی زمین است که از زیر پوسته تا هسته ادامه دارد و جنس سنگ‌هایش متفاوت است.'
+              },
+              {
+                q: 'از نظر ترکیب شیمیایی، لایه‌های اصلی زمین کدام‌ها هستند؟',
+                options: ['پوسته، گوشته و هسته', 'سنگ‌کره و خمیرکره', 'هستهٔ بیرونی و هستهٔ درونی', 'پوسته و هستهٔ درونی'],
+                correct: 0,
+                exp: 'از نظر ترکیب شیمیایی لایه‌های زمین به پوسته، گوشته و هسته تقسیم می‌شوند.'
+              }
+            ]
+          },
+          {
+            id: 'z3s3', x: 0, z: -136, icon: '⚗️',
+            title: 'ایستگاه ۹: پنج لایه از نظر حالت مواد',
+            lesson: 'از نظر حالت مواد، زمین به ۵ بخش تقسیم می‌شود: سنگ‌کره، خمیرکره، گوشتهٔ زیرین، هستهٔ خارجی و هستهٔ داخلی. دانشمندان با تغییرات سرعت امواج لرزه‌ای فهمیدند کدام قسمت جامد و کدام قسمت مایع است.',
+            questions: [
+              {
+                q: 'دانشمندان چگونه پی بردند کدام بخش زمین جامد و کدام بخش مایع است؟',
+                options: ['با استفاده از تغییرات سرعت امواج لرزه‌ای', 'با حفاری مستقیم تا هسته', 'با مشاهدهٔ مستقیم از سطح', 'با وزن کردن اقیانوس‌ها'],
+                correct: 0,
+                exp: 'تغییرات سرعت امواج لرزه‌ای نشان داد کدام لایه‌ها جامد، خمیری یا مایع هستند.'
+              },
+              {
+                q: 'چندمین لایه از نظر حالت مواد پس از خمیرکره، گوشتهٔ زیرین است؟',
+                options: ['سومین لایه (پس از سنگ‌کره و خمیرکره)', 'اولین لایه در سطح زمین', 'پنجمین لایه در مرکز زمین', 'لایهٔ جو زمین'],
+                correct: 0,
+                exp: 'ترتیب لایه‌ها از نظر حالت مواد: ۱- سنگ‌کره، ۲- خمیرکره، ۳- گوشتهٔ زیرین، ۴- هستهٔ خارجی، ۵- هستهٔ داخلی.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 3,
+        name: 'هستهٔ خارجی (اقیانوس مذاب)',
+        depthLabel: '۲,۸۹۰ تا ۵,۱۵۰ کیلومتر',
+        tempLabel: '۴,۵۰۰ °C',
+        progressPct: 80,
+        yLevel: -24,
+        radius: 25,
+        reqShield: 3,
+        nextShieldReq: 3,
+        fogColor: 0x471b04,
+        bgColor: 0x2e1002,
+        headlamp: 1.3,
+        larzeyarIntro: 'لرزه‌یار در هسته خارجی! این بخش از عمق حدود ۲,۹۰۰ تا ۵,۱۰۰ کیلومتر حالت مایع دارد و همراه با هسته داخلی از آهن و نیکل ساخته شده است.',
+        stations: [
+          {
+            id: 'z4s1', x: -12, z: -184, icon: '💧',
+            title: 'ایستگاه ۱۰: عمق و حالت هستهٔ خارجی',
+            lesson: 'هستهٔ خارجی از گوشتهٔ زیرین یعنی عمق حدود ۲,۹۰۰ کیلومتری شروع می‌شود و تا هستهٔ داخلی یعنی عمق حدود ۵,۱۰۰ کیلومتری ادامه دارد و حالت مایع دارد.',
+            questions: [
+              {
+                q: 'هستهٔ خارجی از چه عمقی شروع می‌شود و تا چه عمقی ادامه دارد؟',
+                options: ['از حدود ۲,۹۰۰ تا حدود ۵,۱۰۰ کیلومتری', 'از ۰ تا ۱۰۰ کیلومتری', 'از ۱۰۰ تا ۳۵۰ کیلومتری', 'از ۵,۱۰۰ تا ۶,۴۰۰ کیلومتری'],
+                correct: 0,
+                exp: 'هستهٔ خارجی از عمق حدود ۲,۹۰۰ کیلومتری تا عمق حدود ۵,۱۰۰ کیلومتری ادامه دارد.'
+              },
+              {
+                q: 'هستهٔ خارجی زمین چه حالتی دارد؟',
+                options: ['مایع', 'جامد', 'گازی', 'یخی'],
+                correct: 0,
+                exp: 'هستهٔ خارجی زمین حالت مایع دارد.'
+              }
+            ]
+          },
+          {
+            id: 'z4s2', x: 13, z: -187, icon: '🔬',
+            title: 'ایستگاه ۱۱: شواهد مایع بودن هستهٔ خارجی',
+            lesson: 'اختلاف سرعت امواج لرزه‌ای هنگام عبور از مواد تشکیل‌دهندهٔ هسته نشان داده است که هستهٔ خارجی زمین مایع است.',
+            questions: [
+              {
+                q: 'چه چیزی نشان داد که هستهٔ خارجی زمین مایع است؟',
+                options: ['اختلاف سرعت امواج لرزه‌ای هنگام عبور از مواد هسته', 'تغییر رنگ آسمان', 'جزر و مد آب‌های سطحی', 'تراکم هوای جو'],
+                correct: 0,
+                exp: 'اختلاف سرعت امواج لرزه‌ای هنگام عبور از مواد هسته، مایع بودن هستهٔ خارجی را نشان داد.'
+              },
+              {
+                q: 'هستهٔ خارجی بین کدام دو لایه قرار دارد؟',
+                options: ['بین گوشتهٔ زیرین و هستهٔ داخلی', 'بین پوسته و سنگ‌کره', 'بین سنگ‌کره و خمیرکره', 'بالاتر از پوسته'],
+                correct: 0,
+                exp: 'هستهٔ خارجی پس از گوشتهٔ زیرین و پیش از هستهٔ داخلی قرار گرفته است.'
+              }
+            ]
+          },
+          {
+            id: 'z4s3', x: 0, z: -200, icon: '⚙️',
+            title: 'ایستگاه ۱۲: فلزات تشکیل‌دهندهٔ هسته',
+            lesson: 'هستهٔ داخلی و خارجی زمین در مرکز زمین واقع شده‌اند و بیشتر از دو فلز «آهن و نیکل» تشکیل شده‌اند.',
+            questions: [
+              {
+                q: 'هستهٔ داخلی و خارجی زمین عمدتاً از چه فلزاتی تشکیل شده‌اند؟',
+                options: ['آهن و نیکل', 'طلا و نقره', 'مس و روی', 'سدیم و کلر'],
+                correct: 0,
+                exp: 'هستهٔ داخلی و خارجی زمین از دو فلز آهن و نیکل تشکیل شده‌اند.'
+              },
+              {
+                q: 'هستهٔ زمین در کجای کرهٔ زمین قرار دارد؟',
+                options: ['در مرکز زمین', 'در سطح زمین', 'در جو زمین', 'در کف اقیانوس‌ها'],
+                correct: 0,
+                exp: 'هستهٔ زمین در مرکز زمین قرار دارد.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 4,
+        name: 'هستهٔ داخلی (مرکز زمین)',
+        depthLabel: '۵,۱۵۰ تا ۶,۴۰۰ کیلومتر',
+        tempLabel: '۶,۰۰۰ °C',
+        progressPct: 100,
+        yLevel: -32,
+        radius: 24,
+        reqShield: 3,
+        nextShieldReq: 3,
+        fogColor: 0x452208,
+        bgColor: 0x2b1404,
+        headlamp: 0.85,
+        larzeyarIntro: 'تبریک زهرا! به هسته داخلی و مرکز زمین با دمای حدود ۶,۰۰۰ درجه رسیدیم! اینجا با وجود دمای بالا به دلیل فشار زیاد جامد است.',
+        stations: [
+          {
+            id: 'z5s1', x: -12, z: -248, icon: '⚪',
+            title: 'ایستگاه ۱۳: عمق و حالت هستهٔ داخلی',
+            lesson: 'هستهٔ داخلی از عمق حدود ۵,۱۰۰ کیلومتری شروع می‌شود و تا مرکز زمین یعنی عمق حدود ۶,۴۰۰ کیلومتری ادامه دارد و حالت جامد دارد.',
+            questions: [
+              {
+                q: 'هستهٔ داخلی از چه عمقی تا مرکز زمین ادامه دارد؟',
+                options: ['از عمق حدود ۵,۱۰۰ تا حدود ۶,۴۰۰ کیلومتری', 'از ۰ تا ۱۰۰ کیلومتری', 'از ۱۰۰ تا ۳۵۰ کیلومتری', 'از ۳۵۰ تا ۲,۹۰۰ کیلومتری'],
+                correct: 0,
+                exp: 'هستهٔ داخلی از عمق حدود ۵,۱۰۰ کیلومتری تا مرکز زمین (حدود ۶,۴۰۰ کیلومتر) ادامه دارد.'
+              },
+              {
+                q: 'هستهٔ داخلی چه حالتی دارد؟',
+                options: ['جامد', 'مایع', 'گازی', 'خمیری'],
+                correct: 0,
+                exp: 'هستهٔ داخلی حالت جامد دارد.'
+              }
+            ]
+          },
+          {
+            id: 'z5s2', x: 12, z: -250, icon: '🔥',
+            title: 'ایستگاه ۱۴: دما و فشار در مرکز زمین',
+            lesson: 'هرچه از سطح زمین به سمت عمق برویم دما و فشار زیادتر می‌شود و دما در مرکز زمین به حدود ۶,۰۰۰ درجهٔ سانتی‌گراد می‌رسد. فشار زیاد در هستهٔ داخلی باعث شده مولکول‌ها نتوانند از هم فاصله بگیرند و هستهٔ داخلی جامد شود؛ یعنی تأثیر فشار بیشتر از دماست.',
+            questions: [
+              {
+                q: 'دما در مرکز زمین تقریباً به چند درجهٔ سانتی‌گراد می‌رسد و با رفتن به عمق، دما و فشار چه تغییری می‌کنند؟',
+                options: ['حدود ۶,۰۰۰ درجه؛ دما و فشار هر دو زیادتر می‌شوند', 'حدود ۱۰۰ درجه؛ دما و فشار کم می‌شوند', 'حدود صفر درجه؛ فشار ثابت می‌ماند', 'حدود ۵۰۰ درجه؛ فقط دما زیاد می‌شود'],
+                correct: 0,
+                exp: 'هرچه به عمق برویم دما و فشار افزایش می‌یابد و در مرکز زمین دما به حدود ۶,۰۰۰ درجهٔ سانتی‌گراد می‌رسد.'
+              },
+              {
+                q: 'چرا هستهٔ داخلی با وجود دمای بسیار بالا جامد است؟',
+                options: ['تأثیر فشار زیاد بیشتر از دماست و مولکول‌ها را فشرده نگه می‌دارد', 'چون در مرکز زمین هیچ گرمایی نیست', 'چون از یخ تشکیل شده است', 'چون مولکول‌ها در گاز آزادند'],
+                correct: 0,
+                exp: 'فشار زیاد در هستهٔ داخلی باعث شده مولکول‌ها نتوانند از هم فاصله بگیرند و جامد بماند.'
+              }
+            ]
+          },
+          {
+            id: 'z5s3', x: 0, z: -264, icon: '🏅',
+            title: 'ایستگاه ۱۵: جمع‌بندی نهایی لایه‌های زمین',
+            lesson: 'آفرین زهرا! با پاسخ به این ایستگاه، کل مسیر لایه‌های زمین را به پایان می‌رسانی. ترتیب لایه‌های زمین از نظر حالت مواد از سطح تا مرکز: سنگ‌کره ← خمیرکره ← گوشتهٔ زیرین ← هستهٔ بیرونی ← هستهٔ درونی.',
+            questions: [
+              {
+                q: 'ترتیب صحیح لایه‌های زمین از نظر حالت مواد از سطح تا مرکز کدام است؟',
+                options: [
+                  'سنگ‌کره، خمیرکره، گوشتهٔ زیرین، هستهٔ بیرونی، هستهٔ درونی',
+                  'خمیرکره، سنگ‌کره، گوشتهٔ زیرین، هستهٔ بیرونی، هستهٔ درونی',
+                  'هستهٔ درونی، هستهٔ بیرونی، گوشتهٔ زیرین، خمیرکره، سنگ‌کره',
+                  'سنگ‌کره، هستهٔ بیرونی، خمیرکره، گوشتهٔ زیرین، هستهٔ درونی'
+                ],
+                correct: 0,
+                exp: 'ترتیب ۵ لایه از نظر حالت مواد از سطح تا مرکز: سنگ‌کره، خمیرکره، گوشتهٔ زیرین، هستهٔ بیرونی و هستهٔ درونی.'
+              },
+              {
+                q: 'تفاوت اصلی هستهٔ خارجی و هستهٔ داخلی از نظر حالت فیزیکی چیست؟',
+                options: ['هستهٔ خارجی مایع است و هستهٔ داخلی جامد است', 'هستهٔ خارجی جامد است و هستهٔ داخلی مایع است', 'هر دو مایع هستند', 'هر دو گازی هستند'],
+                correct: 0,
+                exp: 'هستهٔ خارجی حالت مایع دارد ولی هستهٔ داخلی به دلیل فشار زیاد حالت جامد دارد.'
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    class CaveSound {
+      constructor() {
+        this.enabled = true;
+        this.larzeyarVoiceEnabled = true;
+        this.lastSpokenText = 'سلام زهرا! من لرزه‌یار هستم. همراهت می‌آیم تا لایه‌های زمین را کشف کنیم.';
+        this.ctx = null;
+        this.droneGain = null;
+        this.droneFilter = null;
+        this.started = false;
+      }
+      unlock() {
+        if (!this.enabled) return;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        if (this.ctx && !this.started) this.startDrone();
+      }
+      startDrone() {
+        this.started = true;
+        const len = this.ctx.sampleRate * 2;
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          ch[i] = (last + 0.02 * w) / 1.02;
+          last = ch[i];
+          ch[i] *= 2.5;
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+
+        this.droneFilter = this.ctx.createBiquadFilter();
+        this.droneFilter.type = 'lowpass';
+        this.droneFilter.frequency.value = 165;
+
+        this.droneGain = this.ctx.createGain();
+        this.droneGain.gain.value = this.enabled ? 0.038 : 0;
+
+        src.connect(this.droneFilter);
+        this.droneFilter.connect(this.droneGain);
+        this.droneGain.connect(this.ctx.destination);
+        src.start();
+      }
+      setDepthTone(zoneIdx) {
+        if (this.droneFilter && this.ctx) {
+          this.droneFilter.frequency.setTargetAtTime(140 + zoneIdx * 35, this.ctx.currentTime, 0.25);
+        }
+      }
+      toggle() {
+        this.enabled = !this.enabled;
+        if (this.droneGain && this.ctx) {
+          this.droneGain.gain.setTargetAtTime(this.enabled ? 0.038 : 0, this.ctx.currentTime, 0.15);
+        }
+        if (!this.enabled && 'speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+          setLarzeyarSpeaking(false);
+        }
+        return this.enabled;
+      }
+      toggleLarzeyarVoice() {
+        this.larzeyarVoiceEnabled = !this.larzeyarVoiceEnabled;
+        if (!this.larzeyarVoiceEnabled && 'speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+          setLarzeyarSpeaking(false);
+        }
+        return this.larzeyarVoiceEnabled;
+      }
+      tone(f, d = 0.14, type = 'sine', vol = 0.06, delay = 0, slide = 0) {
+        if (!this.enabled || !this.ctx) return;
+        const t0 = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f, t0);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t0 + d);
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + d);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + d + 0.03);
+      }
+      playLarzeyarChime(durationSec = 1.1) {
+        if (!this.enabled || !this.larzeyarVoiceEnabled) return;
+        this.unlock();
+        const notes = [587.33, 783.99, 880.0, 659.25, 783.99];
+        const step = Math.min(0.18, durationSec / notes.length);
+        notes.forEach((f, idx) => {
+          this.tone(f, step * 0.9, 'triangle', 0.035, idx * step);
+        });
+      }
+      step(metal) { this.tone(metal ? 225 : 102, 0.075, metal ? 'triangle' : 'sine', 0.035, 0, -45); }
+      jump() { this.tone(210, 0.17, 'sine', 0.055, 0, 200); }
+      star() { this.tone(740, 0.1, 'triangle', 0.07); this.tone(1100, 0.18, 'triangle', 0.065, 0.06); }
+      diamond() { [880, 1174, 1568, 2093].forEach((f, i) => this.tone(f, 0.22, 'sine', 0.07, i * 0.05)); }
+      buy() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.2, 'triangle', 0.08, i * 0.06)); }
+      correct() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.085, i * 0.08)); }
+      wrong() { this.tone(210, 0.25, 'sawtooth', 0.06, 0, -70); }
+    }
+    const sfx = new CaveSound();
+
+    let larzeyarTimer = null;
+    function setLarzeyarSpeaking(active, ms = 2200) {
+      const box = document.getElementById('larzeyar-box');
+      if (!box) return;
+      if (larzeyarTimer) {
+        clearTimeout(larzeyarTimer);
+        larzeyarTimer = null;
+      }
+      if (active) {
+        box.classList.add('speaking');
+        larzeyarTimer = setTimeout(() => box.classList.remove('speaking'), ms);
+      } else {
+        box.classList.remove('speaking');
+      }
+    }
+
+    function larzeyarSay(text, force = false) {
+      if (!text) return;
+      sfx.lastSpokenText = text;
+      const txtEl = document.getElementById('larzeyar-text');
+      if (txtEl) txtEl.textContent = text;
+
+      if (!sfx.enabled || (!sfx.larzeyarVoiceEnabled && !force)) {
+        setLarzeyarSpeaking(false);
+        return;
+      }
+
+      const approxMs = Math.min(6500, Math.max(1400, text.length * 55));
+      setLarzeyarSpeaking(true, approxMs);
+      sfx.playLarzeyarChime(approxMs / 1000);
+
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'fa-IR';
+          utter.rate = 0.98;
+          utter.pitch = 1.08;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const faVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith('fa'));
+          if (faVoice) utter.voice = faVoice;
+          utter.onend = () => setLarzeyarSpeaking(false);
+          utter.onerror = () => {};
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+    }
+
+    document.getElementById('btn-larzeyar-replay').addEventListener('click', (e) => {
+      e.stopPropagation();
+      sfx.unlock();
+      larzeyarSay(sfx.lastSpokenText, true);
+    });
+
+    document.getElementById('btn-larzeyar-toggle').addEventListener('click', (e) => {
+      e.stopPropagation();
+      sfx.unlock();
+      const on = sfx.toggleLarzeyarVoice();
+      e.currentTarget.textContent = on ? '🎙️ روشن' : '🔇 خاموش';
+      if (on) {
+        larzeyarSay('صدای لرزه‌یار روشن شد!', true);
+      } else {
+        showToast('صدای لرزه‌یار خاموش شد');
+      }
+    });
+
+    document.getElementById('btn-st-speak').addEventListener('click', () => {
+      sfx.unlock();
+      if (state.activeStation) {
+        larzeyarSay(state.activeStation.data.lesson, true);
+      }
+    });
+
+    function createStationBadgeTexture(isDone) {
+      const c = document.createElement('canvas');
+      c.width = 160;
+      c.height = 160;
+      const g = c.getContext('2d');
+
+      const grad = g.createRadialGradient(80, 68, 10, 80, 80, 72);
+      if (isDone) {
+        grad.addColorStop(0, '#34d399');
+        grad.addColorStop(1, '#059669');
+      } else {
+        grad.addColorStop(0, '#fde047');
+        grad.addColorStop(1, '#f59e0b');
+      }
+
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(80, 80, 68, 0, Math.PI * 2);
+      g.fill();
+
+      g.lineWidth = 8;
+      g.strokeStyle = '#ffffff';
+      g.stroke();
+
+      g.fillStyle = '#ffffff';
+      g.strokeStyle = '#ffffff';
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+
+      if (isDone) {
+        g.lineWidth = 16;
+        g.beginPath();
+        g.moveTo(46, 82);
+        g.lineTo(70, 106);
+        g.lineTo(116, 54);
+        g.stroke();
+      } else {
+        g.font = '900 88px Vazirmatn, Tahoma, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = '#1e1b4b';
+        g.fillText('؟', 80, 84);
+      }
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    const BADGE_TEX_TODO = createStationBadgeTexture(false);
+    const BADGE_TEX_DONE = createStationBadgeTexture(true);
+
+    function buildTextures() {
+      function makeMaps(base, vein, crack, rep = 4) {
+        const cA = document.createElement('canvas');
+        const cB = document.createElement('canvas');
+        const cR = document.createElement('canvas');
+        cA.width = cB.width = cR.width = 256;
+        cA.height = cB.height = cR.height = 256;
+
+        const gA = cA.getContext('2d');
+        const gB = cB.getContext('2d');
+        const gR = cR.getContext('2d');
+
+        gA.fillStyle = base; gA.fillRect(0, 0, 256, 256);
+        gB.fillStyle = '#808080'; gB.fillRect(0, 0, 256, 256);
+        gR.fillStyle = '#c5c5c5'; gR.fillRect(0, 0, 256, 256);
+
+        for (let i = 0; i < 1600; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          const w = 2 + Math.random() * 9;
+          const h = 1 + Math.random() * 4;
+          const isDark = Math.random() > 0.45;
+          gA.fillStyle = isDark ? crack : vein;
+          gA.globalAlpha = 0.25;
+          gA.fillRect(x, y, w, h);
+
+          gB.fillStyle = isDark ? '#252525' : '#e2e2e2';
+          gB.globalAlpha = 0.36;
+          gB.fillRect(x, y, w, h);
+
+          gR.fillStyle = isDark ? '#f0f0f0' : '#7d7d7d';
+          gR.globalAlpha = 0.3;
+          gR.fillRect(x, y, w, h);
+        }
+
+        const map = new THREE.CanvasTexture(cA);
+        const bumpMap = new THREE.CanvasTexture(cB);
+        const roughnessMap = new THREE.CanvasTexture(cR);
+        [map, bumpMap, roughnessMap].forEach(t => {
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.repeat.set(rep, rep);
+        });
+        return { map, bumpMap, roughnessMap };
+      }
+
+      const crust = makeMaps('#5c4b3c', '#8f7660', '#291f18', 5);
+      const astheno = makeMaps('#4a2016', '#c2410c', '#1c0a05', 5);
+      const mantle = makeMaps('#3b1826', '#881337', '#18070e', 5);
+      const basalt = makeMaps('#292d36', '#475569', '#0f172a', 5);
+      const metal = makeMaps('#475569', '#94a3b8', '#1e293b', 2);
+
+      return {
+        crustMat: new THREE.MeshStandardMaterial({
+          map: crust.map, bumpMap: crust.bumpMap, bumpScale: 0.14, roughnessMap: crust.roughnessMap, roughness: 0.86
+        }),
+        asthenoMat: new THREE.MeshStandardMaterial({
+          map: astheno.map, bumpMap: astheno.bumpMap, bumpScale: 0.16, emissive: 0x7c2d12, emissiveIntensity: 0.32, roughness: 0.78
+        }),
+        mantleMat: new THREE.MeshStandardMaterial({
+          map: mantle.map, bumpMap: mantle.bumpMap, bumpScale: 0.15, emissive: 0x4c0519, emissiveIntensity: 0.28, roughness: 0.8
+        }),
+        basaltMat: new THREE.MeshStandardMaterial({
+          map: basalt.map, bumpMap: basalt.bumpMap, bumpScale: 0.14, roughness: 0.72, metalness: 0.25
+        }),
+        innerCoreMat: new THREE.MeshStandardMaterial({
+          color: 0xfef3c7, emissive: 0xd97706, emissiveIntensity: 0.42, roughness: 0.25, metalness: 0.78
+        }),
+        stairStoneMat: new THREE.MeshStandardMaterial({
+          map: crust.map, bumpMap: crust.bumpMap, bumpScale: 0.08, roughness: 0.82
+        }),
+        stairMetalMat: new THREE.MeshStandardMaterial({
+          map: metal.map, bumpMap: metal.bumpMap, bumpScale: 0.06, color: 0x94a3b8, roughness: 0.35, metalness: 0.8
+        })
+      };
+    }
+
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_TOUCH, powerPreference: 'high-performance' });
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x131b22);
+    scene.fog = new THREE.FogExp2(0x1a242b, 0.015);
+
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.15, 220);
+    const mats = buildTextures();
+
+    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x3b2f26, 0.95);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xffedd5, 1.85);
+    sunLight.position.set(16, 36, 18);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = IS_TOUCH ? 1024 : 2048;
+    sunLight.shadow.mapSize.height = IS_TOUCH ? 1024 : 2048;
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 90;
+    const sb = 32;
+    sunLight.shadow.camera.left = -sb;
+    sunLight.shadow.camera.right = sb;
+    sunLight.shadow.camera.top = sb;
+    sunLight.shadow.camera.bottom = -sb;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const arenas = [];
+    const walkableBoxes = [];
+    const obstacleCyls = [];
+    const stairConnectors = [];
+    const stationObjects = [];
+    const collectibles = [];
+    const animatedItems = [];
+    let outerCoreShaderUniforms = null;
+
+    const ARENA_CENTERS = [
+      { id: 0, cx: 0, cz: 0, y: 0, r: 23 },
+      { id: 1, cx: 0, cz: -64, y: -8, r: 24 },
+      { id: 2, cx: 0, cz: -128, y: -16, r: 24 },
+      { id: 3, cx: 0, cz: -192, y: -24, r: 25 },
+      { id: 4, cx: 0, cz: -256, y: -32, r: 24 }
+    ];
+
+    function buildWorldArenasAndStairs() {
+      const zoneFloorMats = [
+        mats.crustMat,
+        mats.asthenoMat,
+        mats.mantleMat,
+        mats.basaltMat,
+        mats.innerCoreMat
+      ];
+
+      ARENA_CENTERS.forEach((ar, idx) => {
+        const floorGeo = new THREE.CylinderGeometry(ar.r, ar.r + 1.5, 2.2, 48);
+        const floorMesh = new THREE.Mesh(floorGeo, zoneFloorMats[idx]);
+        floorMesh.position.set(ar.cx, ar.y - 1.1, ar.cz);
+        floorMesh.receiveShadow = true;
+        scene.add(floorMesh);
+
+        const wallH = 14;
+        const wallGeo = new THREE.CylinderGeometry(ar.r + 0.6, ar.r + 1.2, wallH, 48, 12, true);
+        const wPos = wallGeo.attributes.position;
+        for (let i = 0; i < wPos.count; i++) {
+          const vx = wPos.getX(i), vy = wPos.getY(i), vz = wPos.getZ(i);
+          const ang = Math.atan2(vz, vx);
+          const jag = 1 + 0.045 * Math.sin(ang * 11 + vy * 0.4);
+          wPos.setX(i, vx * jag);
+          wPos.setZ(i, vz * jag);
+        }
+        wallGeo.computeVertexNormals();
+
+        const wallCenterY = wallH * 0.45;
+        const src = wallGeo.index.array;
+        const kept = [];
+        for (let t = 0; t < src.length; t += 3) {
+          const ids = [src[t], src[t + 1], src[t + 2]];
+          const mx = ids.reduce((a, i) => a + wPos.getX(i), 0) / 3;
+          const my = ids.reduce((a, i) => a + wPos.getY(i), 0) / 3 + wallCenterY;
+          const mz = ids.reduce((a, i) => a + wPos.getZ(i), 0) / 3;
+          const facesStair = (mz < 0 && idx < ARENA_CENTERS.length - 1) || (mz > 0 && idx > 0);
+          if (!(facesStair && Math.abs(mx) < 3.6 && my < 5.5)) kept.push(...ids);
+        }
+        wallGeo.setIndex(kept);
+        const wallMesh = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({
+          map: zoneFloorMats[idx].map,
+          bumpMap: zoneFloorMats[idx].bumpMap,
+          bumpScale: 0.2,
+          color: zoneFloorMats[idx].color,
+          side: THREE.BackSide,
+          roughness: 0.9
+        }));
+        wallMesh.position.set(ar.cx, ar.y + wallH * 0.45, ar.cz);
+        scene.add(wallMesh);
+
+        arenas.push({
+          id: idx,
+          cx: ar.cx,
+          cz: ar.cz,
+          radius: ar.r - 0.7,
+          yLevel: ar.y,
+          spawnPos: new THREE.Vector3(ar.cx, ar.y, ar.cz + (idx === 0 ? 14 : 11))
+        });
+      });
+
+      const skyHole = new THREE.Mesh(new THREE.CircleGeometry(7.5, 24), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+      skyHole.rotation.x = Math.PI / 2;
+      skyHole.position.set(0, 14, 4);
+      scene.add(skyHole);
+
+      const mossPatch = new THREE.Mesh(
+        new THREE.CircleGeometry(9.5, 28),
+        new THREE.MeshStandardMaterial({ color: 0x2f6b3b, roughness: 0.9 })
+      );
+      mossPatch.rotation.x = -Math.PI / 2;
+      mossPatch.position.set(0, 0.02, 5);
+      mossPatch.receiveShadow = true;
+      scene.add(mossPatch);
+
+      [[-7, 3, 1.3], [8, 5, 1.5], [-15, -1, 1.8], [15, -10, 1.6], [-8, -17, 1.4]].forEach(([x, z, s]) => {
+        addRockObstacle(x, z, 0, s, mats.crustMat);
+      });
+
+      [[-7, -65, 4.2], [8, -68, 3.8], [0, -61, 3.2]].forEach(([lx, lz, lr]) => {
+        const pool = new THREE.Mesh(
+          new THREE.CircleGeometry(lr, 24),
+          new THREE.MeshBasicMaterial({ color: 0xff5a1f })
+        );
+        pool.rotation.x = -Math.PI / 2;
+        pool.position.set(lx, -7.96, lz);
+        scene.add(pool);
+
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(lr, 0.25, 8, 28), mats.asthenoMat);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(lx, -7.92, lz);
+        scene.add(rim);
+      });
+      const asthenoLight = new THREE.PointLight(0xff6b2b, 2.2, 34);
+      asthenoLight.position.set(0, -3, -64);
+      scene.add(asthenoLight);
+      [[-14, -67, 1.6], [14, -56, 1.5], [-7, -75, 1.4]].forEach(([x, z, s]) => {
+        addRockObstacle(x, z, -8, s, mats.asthenoMat);
+      });
+
+      const mantleLight = new THREE.PointLight(0xf43f5e, 2.0, 34);
+      mantleLight.position.set(0, -11, -128);
+      scene.add(mantleLight);
+      const crCols = [0x38bdf8, 0xf472b6, 0xfbbf24, 0xa855f7];
+      for (let i = 0; i < 12; i++) {
+        const ang = (i / 12) * Math.PI * 2;
+        const r = 18.5;
+        const cx = Math.cos(ang) * r;
+        if (i === 3 || i === 9) continue;
+        const cz = -128 + Math.sin(ang) * r;
+        const cr = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.95, 0),
+          new THREE.MeshStandardMaterial({ color: crCols[i % 4], emissive: crCols[i % 4], emissiveIntensity: 0.9 })
+        );
+        cr.scale.set(0.7, 2.2, 0.7);
+        cr.position.set(cx, -15.2, cz);
+        scene.add(cr);
+      }
+      [[-7, -128, 1.6], [8, -130, 1.5]].forEach(([x, z, s]) => addRockObstacle(x, z, -16, s, mats.mantleMat));
+
+      outerCoreShaderUniforms = { uTime: { value: 0 } };
+      const lavaSeaGeo = new THREE.RingGeometry(17.5, 25.5, 48);
+      lavaSeaGeo.rotateX(-Math.PI / 2);
+      const lavaSeaMat = new THREE.ShaderMaterial({
+        uniforms: outerCoreShaderUniforms,
+        vertexShader: `
+          varying vec3 vPos;
+          void main() {
+            vPos = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          varying vec3 vPos;
+          void main() {
+            float w1 = sin(vPos.x * 0.9 + uTime * 2.2) * cos(vPos.z * 0.9 - uTime * 1.8);
+            float w2 = sin((vPos.x + vPos.z) * 1.6 - uTime * 2.6) * 0.5;
+            float heat = smoothstep(-0.6, 0.8, w1 + w2);
+            vec3 darkLava = vec3(0.55, 0.12, 0.02);
+            vec3 brightGold = vec3(1.0, 0.72, 0.15);
+            gl_FragColor = vec4(mix(darkLava, brightGold, heat), 1.0);
+          }
+        `
+      });
+      const lavaSea = new THREE.Mesh(lavaSeaGeo, lavaSeaMat);
+      lavaSea.position.set(0, -23.92, -192);
+      [1, -1].forEach(side => {
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(5, 0.14, 8.5), mats.basaltMat);
+        bridge.position.set(0, -23.95, -192 + side * 20.7);
+        scene.add(bridge);
+      });
+      scene.add(lavaSea);
+
+      const outerCoreLight = new THREE.PointLight(0xf59e0b, 2.5, 36);
+      outerCoreLight.position.set(0, -19, -192);
+      scene.add(outerCoreLight);
+
+      const innerCoreGroup = new THREE.Group();
+      innerCoreGroup.position.set(0, -32 + 4.2, -256);
+      scene.add(innerCoreGroup);
+
+      const coreSphere = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(2.7, 2),
+        new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          emissive: 0xfbbf24,
+          emissiveIntensity: 1.35,
+          roughness: 0.15,
+          metalness: 0.88
+        })
+      );
+      innerCoreGroup.add(coreSphere);
+
+      const coreRing1 = new THREE.Mesh(
+        new THREE.TorusGeometry(4.0, 0.08, 10, 48),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      innerCoreGroup.add(coreRing1);
+
+      const innerLight = new THREE.PointLight(0xffedd5, 3.2, 42);
+      innerCoreGroup.add(innerLight);
+      animatedItems.push({ mesh: coreSphere, ring: coreRing1, speed: 0.75 });
+
+      for (let i = 0; i < ARENA_CENTERS.length - 1; i++) {
+        buildConnectingStaircase(i, ARENA_CENTERS[i], ARENA_CENTERS[i + 1], i >= 2);
+      }
+
+      ZONES_DATA.forEach((zone) => {
+        const center = ARENA_CENTERS[zone.id];
+        zone.stations.forEach(st => {
+          createStationMonument(st, zone.id, st.x, zone.yLevel, st.z);
+        });
+
+        const r = zone.radius - 4.5;
+        const diaAngles = [0.45, 1.35, 2.25, 2.75];
+        diaAngles.forEach((a, idx) => {
+          const dist = r * (0.55 + (idx % 2) * 0.3);
+          const dx = center.cx + Math.cos(a * Math.PI) * dist;
+          const dz = center.cz + Math.sin(a * Math.PI) * dist;
+          spawnCollectible('diamond', dx, zone.yLevel + 0.95, dz);
+        });
+
+        for (let s = 0; s < 6; s++) {
+          const sa = (s / 6) * Math.PI * 2 + 0.3;
+          const sx = center.cx + Math.cos(sa) * (r * 0.62);
+          const sz = center.cz + Math.sin(sa) * (r * 0.62);
+          spawnCollectible('star', sx, zone.yLevel + 0.88, sz);
+        }
+      });
+    }
+
+    function addRockObstacle(x, z, baseY, scale, mat) {
+      const geo = new THREE.DodecahedronGeometry(scale, 1);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, baseY + scale * 0.65, z);
+      mesh.scale.set(1.1, 0.85, 1.0);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      obstacleCyls.push({ x, z, y0: baseY - 0.5, y1: baseY + scale * 1.5, r: scale * 0.88 });
+    }
+
+    function buildConnectingStaircase(index, upperArena, lowerArena, isMetal) {
+      const STEP_COUNT = 16;
+      const startZ = upperArena.cz - upperArena.r;
+      const endZ = lowerArena.cz + lowerArena.r;
+      const startY = upperArena.y;
+      const endY = lowerArena.y;
+
+      const totalDZ = endZ - startZ;
+      const totalDY = endY - startY;
+      const stepDepth = Math.abs(totalDZ) / STEP_COUNT;
+      const stepRise = Math.abs(totalDY) / STEP_COUNT;
+      const width = 4.6;
+
+      const mat = isMetal ? mats.stairMetalMat : mats.stairStoneMat;
+      const railMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.75 });
+      const glowOrbMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+
+      const tunnelLen = Math.hypot(totalDZ, totalDY);
+      const tunnelPitch = Math.atan2(totalDY, -totalDZ);
+      const tunnelGeo = new THREE.CylinderGeometry(3.3, 3.3, tunnelLen, 20, 1, true, -0.45, Math.PI + 0.9);
+      tunnelGeo.rotateZ(Math.PI / 2);
+      tunnelGeo.rotateY(Math.PI / 2);
+      const tunnelMesh = new THREE.Mesh(tunnelGeo, new THREE.MeshStandardMaterial({
+        map: mat.map,
+        bumpMap: mat.bumpMap,
+        bumpScale: 0.15,
+        side: THREE.BackSide,
+        roughness: 0.88
+      }));
+      tunnelMesh.position.set(0, (startY + endY) * 0.5 + 1.2, (startZ + endZ) * 0.5);
+      tunnelMesh.rotation.x = tunnelPitch;
+      scene.add(tunnelMesh);
+
+      for (let s = 0; s <= STEP_COUNT; s++) {
+        const zCenter = startZ - s * stepDepth;
+        const topY = startY - s * stepRise;
+        const boxH = 1.2;
+
+        const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(width, boxH, stepDepth + 0.18), mat);
+        stepMesh.position.set(0, topY - boxH * 0.5, zCenter);
+        stepMesh.castShadow = true;
+        stepMesh.receiveShadow = true;
+        scene.add(stepMesh);
+
+        walkableBoxes.push({
+          x0: -width * 0.5,
+          x1: width * 0.5,
+          z0: zCenter - stepDepth * 0.55,
+          z1: zCenter + stepDepth * 0.55,
+          topY,
+          isMetal
+        });
+
+        if (s % 4 === 0) {
+          [-1, 1].forEach(side => {
+            const rx = side * (width * 0.46);
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.1, 8), railMat);
+            post.position.set(rx, topY + 0.55, zCenter);
+            scene.add(post);
+
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), glowOrbMat);
+            bulb.position.set(rx, topY + 1.12, zCenter);
+            scene.add(bulb);
+          });
+        }
+      }
+
+      walkableBoxes.push({ x0: -width * 0.5, x1: width * 0.5, z0: startZ, z1: startZ + 2.4, topY: startY, isMetal });
+      walkableBoxes.push({ x0: -width * 0.5, x1: width * 0.5, z0: endZ - 2.4, z1: endZ, topY: endY, isMetal });
+
+      const gateMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(width, 3.4),
+        new THREE.MeshBasicMaterial({
+          color: 0xf43f5e,
+          transparent: true,
+          opacity: 0.52,
+          side: THREE.DoubleSide
+        })
+      );
+      gateMesh.position.set(0, startY + 1.7, startZ + 1.6);
+      scene.add(gateMesh);
+
+      stairConnectors.push({
+        fromZoneId: index,
+        toZoneId: index + 1,
+        startZ,
+        endZ,
+        startY,
+        endY,
+        halfW: width * 0.5,
+        gateMesh,
+        unlocked: false
+      });
+    }
+
+    function createStationMonument(stData, zoneId, x, y, z) {
+      const group = new THREE.Group();
+      group.position.set(x, y, z);
+
+      const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.75, 0.9, 0.48, 14),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.72 })
+      );
+      base.position.y = 0.24;
+      base.castShadow = true;
+      group.add(base);
+
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.85, 6.5, 16, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0xfbbf24,
+          transparent: true,
+          opacity: 0.14,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        })
+      );
+      beam.position.y = 3.25;
+      group.add(beam);
+
+      const gem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.46, 0),
+        new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.25 })
+      );
+      gem.position.y = 1.35;
+      group.add(gem);
+
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.72, 0.038, 8, 28),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      halo.position.y = 1.35;
+      group.add(halo);
+
+      const badgeSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: BADGE_TEX_TODO, transparent: true, depthWrite: false })
+      );
+      badgeSprite.scale.set(1.15, 1.15, 1);
+      badgeSprite.position.y = 2.65;
+      group.add(badgeSprite);
+
+      const light = { color: new THREE.Color() };
+
+      scene.add(group);
+      obstacleCyls.push({ x, z, y0: y - 0.5, y1: y + 1.5, r: 0.85 });
+
+      stationObjects.push({
+        data: stData,
+        zoneId,
+        pos: new THREE.Vector3(x, y, z),
+        gem,
+        halo,
+        beam,
+        light,
+        badgeSprite,
+        completed: false
+      });
+    }
+
+    function setStationCompletedVisual(stObj, isCompleted) {
+      stObj.completed = isCompleted;
+      if (isCompleted) {
+        stObj.gem.material.color.setHex(0x34d399);
+        stObj.gem.material.emissive.setHex(0x10b981);
+        stObj.halo.material.color.setHex(0x34d399);
+        stObj.beam.material.color.setHex(0x10b981);
+        stObj.light.color.setHex(0x34d399);
+        stObj.badgeSprite.material.map = BADGE_TEX_DONE;
+        stObj.badgeSprite.material.needsUpdate = true;
+      } else {
+        stObj.gem.material.color.setHex(0xfef08a);
+        stObj.gem.material.emissive.setHex(0xf59e0b);
+        stObj.halo.material.color.setHex(0x38bdf8);
+        stObj.beam.material.color.setHex(0xfbbf24);
+        stObj.light.color.setHex(0xfbbf24);
+        stObj.badgeSprite.material.map = BADGE_TEX_TODO;
+        stObj.badgeSprite.material.needsUpdate = true;
+      }
+    }
+
+    function spawnCollectible(kind, x, y, z) {
+      const isDia = kind === 'diamond';
+      const geo = isDia ? new THREE.OctahedronGeometry(0.3, 0) : new THREE.DodecahedronGeometry(0.27, 0);
+      const mat = new THREE.MeshStandardMaterial({
+        color: isDia ? 0x67e8f9 : 0xfde047,
+        emissive: isDia ? 0x06b6d4 : 0xeab308,
+        emissiveIntensity: 0.95,
+        roughness: 0.2
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      if (isDia) mesh.scale.set(0.75, 1.45, 0.75);
+      mesh.position.set(x, y, z);
+      scene.add(mesh);
+      collectibles.push({ kind, mesh, baseY: y, got: false });
+    }
+
+    buildWorldArenasAndStairs();
+
+    function createZahraCharacter() {
+      const root = new THREE.Group();
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf3c7a6, roughness: 0.56 });
+      const noseMat = new THREE.MeshStandardMaterial({ color: 0xe6b18c, roughness: 0.58 });
+      const coatMat = new THREE.MeshStandardMaterial({ color: 0x172554, roughness: 0.75 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.65 });
+      const scarfMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.65, side: THREE.DoubleSide });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.82 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.48 });
+      const soleMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+      const packMat = new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.66 });
+      const packTrimMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6 });
+      const eyeIrisMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.15 });
+      const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const browMat = new THREE.MeshStandardMaterial({ color: 0x2d1b11, roughness: 0.7 });
+      const lipMat = new THREE.MeshStandardMaterial({ color: 0xc84b59, roughness: 0.45 });
+      const cheekMat = new THREE.MeshBasicMaterial({ color: 0xfda4af, transparent: true, opacity: 0.48 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.35, metalness: 0.75 });
+
+      const pelvis = new THREE.Group();
+      pelvis.position.y = 0.88;
+      root.add(pelvis);
+
+      const torsoGroup = new THREE.Group();
+      pelvis.add(torsoGroup);
+
+      const upperCoat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.175, 0.44, 16), coatMat);
+      upperCoat.position.y = 0.24;
+      upperCoat.scale.set(1.06, 1, 0.84);
+      upperCoat.castShadow = true;
+      torsoGroup.add(upperCoat);
+
+      const skirtCoat = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.25, 0.42, 18), coatMat);
+      skirtCoat.position.y = -0.14;
+      skirtCoat.scale.set(1.04, 1, 0.88);
+      skirtCoat.castShadow = true;
+      pelvis.add(skirtCoat);
+
+      [0.34, 0.21, 0.08, -0.05].forEach(by => {
+        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), trimMat);
+        btn.position.set(0, by, 0.155);
+        torsoGroup.add(btn);
+      });
+
+      const backpack = new THREE.Group();
+      backpack.position.set(0, 0.25, -0.19);
+      torsoGroup.add(backpack);
+
+      const packBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.14), packMat);
+      packBody.castShadow = true;
+      backpack.add(packBody);
+
+      const packPocket = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.04), packTrimMat);
+      packPocket.position.set(0, -0.07, -0.08);
+      backpack.add(packPocket);
+
+      const packZip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.015, 0.015), goldMat);
+      packZip.position.set(0, 0.04, -0.075);
+      backpack.add(packZip);
+
+      [-1, 1].forEach(side => {
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.32, 0.025), packTrimMat);
+        strap.position.set(side * 0.105, 0.26, 0.145);
+        torsoGroup.add(strap);
+      });
+
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.62, 0.01);
+      torsoGroup.add(headGroup);
+
+      const hoodCap = new THREE.Mesh(new THREE.SphereGeometry(0.168, 22, 18), scarfMat);
+      hoodCap.scale.set(0.96, 1.08, 1.02);
+      hoodCap.castShadow = true;
+      headGroup.add(hoodCap);
+
+      const faceMesh = new THREE.Mesh(new THREE.SphereGeometry(0.138, 20, 18), skinMat);
+      faceMesh.position.set(0, -0.01, 0.048);
+      faceMesh.scale.set(0.88, 1.02, 0.85);
+      headGroup.add(faceMesh);
+
+      const shawl = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.36, 18, 1, true), scarfMat);
+      shawl.position.set(0, -0.22, -0.01);
+      shawl.scale.set(1.05, 1, 0.9);
+      shawl.castShadow = true;
+      headGroup.add(shawl);
+
+      [-1, 1].forEach(side => {
+        const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), eyeWhiteMat);
+        sclera.scale.set(1.1, 0.95, 0.55);
+        sclera.position.set(side * 0.044, 0.012, 0.158);
+        headGroup.add(sclera);
+
+        const iris = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), eyeIrisMat);
+        iris.scale.set(1, 1.15, 0.6);
+        iris.position.set(side * 0.044, 0.012, 0.167);
+        headGroup.add(iris);
+
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.005, 6, 6), eyeWhiteMat);
+        glint.position.set(side * 0.047, 0.017, 0.175);
+        headGroup.add(glint);
+
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.0075, 0.008), browMat);
+        brow.position.set(side * 0.045, 0.037, 0.159);
+        brow.rotation.z = -side * 0.12;
+        headGroup.add(brow);
+
+        const cheek = new THREE.Mesh(new THREE.CircleGeometry(0.018, 12), cheekMat);
+        cheek.position.set(side * 0.068, -0.024, 0.145);
+        cheek.rotation.y = side * 0.45;
+        headGroup.add(cheek);
+      });
+
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.032, 8), noseMat);
+      nose.rotation.x = Math.PI * 0.38;
+      nose.position.set(0, -0.012, 0.169);
+      headGroup.add(nose);
+
+      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0055, 8, 16, Math.PI), lipMat);
+      smile.rotation.z = Math.PI;
+      smile.rotation.x = -0.15;
+      smile.position.set(0, -0.042, 0.158);
+      headGroup.add(smile);
+
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.166, 0.012, 8, 24), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      band.rotation.x = Math.PI / 2;
+      band.position.y = 0.068;
+      headGroup.add(band);
+
+      const lampBody = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.035, 12), goldMat);
+      lampBody.rotation.x = Math.PI / 2;
+      lampBody.position.set(0, 0.072, 0.168);
+      headGroup.add(lampBody);
+
+      const lampLens = new THREE.Mesh(new THREE.CircleGeometry(0.021, 12), eyeWhiteMat);
+      lampLens.position.set(0, 0.072, 0.187);
+      headGroup.add(lampLens);
+
+      const headSpot = new THREE.SpotLight(0xfffbeb, 1.2, 24, Math.PI / 4, 0.5, 1.2);
+      headSpot.position.set(0, 0.07, 0.2);
+      const spotTarget = new THREE.Object3D();
+      spotTarget.position.set(0, -0.4, 5);
+      headGroup.add(spotTarget);
+      headSpot.target = spotTarget;
+      headGroup.add(headSpot);
+
+      const personalGlow = new THREE.PointLight(0xffe4b5, 0.7, 9);
+      personalGlow.position.set(0, 1.2, 0.2);
+      root.add(personalGlow);
+
+      function makeArm(side) {
+        const shoulder = new THREE.Group();
+        shoulder.position.set(side * 0.19, 0.41, 0);
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.22, 10), coatMat);
+        upper.position.y = -0.11;
+        upper.castShadow = true;
+        shoulder.add(upper);
+
+        const elbow = new THREE.Group();
+        elbow.position.y = -0.22;
+        shoulder.add(elbow);
+
+        const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.028, 0.2, 10), coatMat);
+        fore.position.y = -0.1;
+        fore.castShadow = true;
+        elbow.add(fore);
+
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), skinMat);
+        hand.position.y = -0.21;
+        elbow.add(hand);
+
+        return { shoulder, elbow };
+      }
+      const leftArm = makeArm(-1);
+      const rightArm = makeArm(1);
+      torsoGroup.add(leftArm.shoulder);
+      torsoGroup.add(rightArm.shoulder);
+
+      function makeLeg(side) {
+        const hip = new THREE.Group();
+        hip.position.set(side * 0.088, -0.02, 0);
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.05, 0.4, 12), pantsMat);
+        thigh.position.y = -0.2;
+        thigh.castShadow = true;
+        hip.add(thigh);
+
+        const knee = new THREE.Group();
+        knee.position.y = -0.4;
+        hip.add(knee);
+
+        const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.36, 12), pantsMat);
+        calf.position.y = -0.18;
+        calf.castShadow = true;
+        knee.add(calf);
+
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.08, 0.19), shoeMat);
+        shoe.position.set(0, -0.38, 0.035);
+        shoe.castShadow = true;
+        knee.add(shoe);
+
+        const sole = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.025, 0.2), soleMat);
+        sole.position.set(0, -0.425, 0.035);
+        knee.add(sole);
+
+        return { hip, knee };
+      }
+      const leftLeg = makeLeg(-1);
+      const rightLeg = makeLeg(1);
+      pelvis.add(leftLeg.hip);
+      pelvis.add(rightLeg.hip);
+
+      scene.add(root);
+
+      return {
+        root,
+        pelvis,
+        torsoGroup,
+        headGroup,
+        headSpot,
+        leftArm,
+        rightArm,
+        leftLeg,
+        rightLeg,
+        applyOutfit(item) {
+          coatMat.color.setHex(item.coatHex);
+          trimMat.color.setHex(item.trimHex);
+          scarfMat.color.setHex(item.scarfHex);
+          packMat.color.setHex(item.packHex);
+          packTrimMat.color.setHex(item.packHex);
+        }
+      };
+    }
+
+    const zahra = createZahraCharacter();
+
+    const player = {
+      pos: new THREE.Vector3(0, 0, 14),
+      velY: 0,
+      rotY: Math.PI,
+      onGround: true,
+      currentZone: 0,
+      announcedZone: 0,
+      onMetal: false,
+      gaitPhase: 0,
+      lastStepCycle: 0,
+      safePos: new THREE.Vector3(0, 0, 14)
+    };
+
+    function queryGroundHeight(x, z, currentY) {
+      let bestY = -9999;
+      let isMetal = false;
+      let zoneIdx = player.currentZone;
+
+      for (const ar of arenas) {
+        if (Math.hypot(x - ar.cx, z - ar.cz) <= ar.radius + 0.3) {
+          if (ar.yLevel <= currentY + 0.65 && ar.yLevel > bestY) {
+            bestY = ar.yLevel;
+            zoneIdx = ar.id;
+            isMetal = ar.id >= 3;
+          }
+        }
+      }
+
+      for (const b of walkableBoxes) {
+        if (x >= b.x0 - 0.15 && x <= b.x1 + 0.15 && z >= b.z0 - 0.15 && z <= b.z1 + 0.15) {
+          if (b.topY <= currentY + 0.65 && b.topY > bestY) {
+            bestY = b.topY;
+            isMetal = b.isMetal;
+          }
+        }
+      }
+
+      return { y: bestY, isMetal, zoneIdx };
+    }
+
+    const state = {
+      mode: 'start',
+      stars: 0,
+      diamonds: 2,
+      score: 0,
+      unlockedOutfits: new Set(['navy']),
+      equippedOutfit: 'navy',
+      shieldLevel: 1,
+      nearStation: null,
+      activeStation: null,
+      qIndex: 0,
+      barrierCooldown: 0,
+      dotsKey: ''
+    };
+
+    function setGameMode(newMode) {
+      state.mode = newMode;
+      checkOrientationOverlay();
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      el.className = 'glass-panel px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-amber-200 border border-amber-300/40 shadow-lg text-center';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function isZoneStationsCompleted(zoneId) {
+      return stationObjects.filter(s => s.zoneId === zoneId).every(s => s.completed);
+    }
+
+    function updateStairGates() {
+      stairConnectors.forEach(sc => {
+        const zData = ZONES_DATA[sc.fromZoneId];
+        const stationsDone = isZoneStationsCompleted(sc.fromZoneId);
+        const shieldOk = state.shieldLevel >= zData.nextShieldReq;
+        const canPass = stationsDone && shieldOk;
+
+        if (canPass && !sc.unlocked) {
+          sc.unlocked = true;
+          sc.gateMesh.visible = false;
+        } else if (!canPass) {
+          sc.unlocked = false;
+          sc.gateMesh.visible = true;
+          sc.gateMesh.material.color.setHex(stationsDone ? 0xf97316 : 0xf43f5e);
+        }
+      });
+    }
+
+    function updateStatsUI() {
+      document.getElementById('hud-stars').textContent = toFa(state.stars);
+      document.getElementById('hud-diamonds').textContent = toFa(state.diamonds);
+      document.getElementById('hud-score').textContent = toFa(state.score);
+      document.getElementById('hud-shield-badge').textContent = `🛡️ عایق سطح ${toFa(state.shieldLevel)}`;
+    }
+    updateStatsUI();
+
+    function updateZoneHUD() {
+      const zIdx = player.currentZone;
+      const z = ZONES_DATA[zIdx];
+
+      if (zIdx !== player.announcedZone) {
+        player.announcedZone = zIdx;
+        larzeyarSay(z.larzeyarIntro);
+      }
+
+      document.getElementById('hud-layer-badge').textContent = `لایه ${toFa(zIdx + 1)} از ۵`;
+      document.getElementById('hud-layer-name').textContent = z.name;
+      document.getElementById('hud-depth').textContent = z.depthLabel;
+      document.getElementById('hud-temp').textContent = z.tempLabel;
+      document.getElementById('hud-depth-bar').style.width = `${z.progressPct}%`;
+
+      scene.fog.color.setHex(z.fogColor);
+      scene.background.setHex(z.bgColor);
+      zahra.headSpot.intensity = z.headlamp;
+      sfx.setDepthTone(zIdx);
+
+      const zoneStations = stationObjects.filter(s => s.zoneId === zIdx);
+      const doneCount = zoneStations.filter(s => s.completed).length;
+
+      document.getElementById('hud-mission-text').textContent =
+        doneCount < zoneStations.length
+          ? `مأموریت لایه: ${toFa(doneCount)}/${toFa(zoneStations.length)} ✔`
+          : (zIdx < 4 ? (stairConnectors[zIdx].unlocked ? '✔ پله‌ها باز است' : `عایق سطح ${toFa(ZONES_DATA[zIdx].nextShieldReq)} بخر 🛡️`) : '✔ همه ایستگاه‌های مرکز زمین انجام شد!');
+
+      const dotsKey = zIdx + ':' + zoneStations.map(s => +s.completed).join('');
+      if (dotsKey !== state.dotsKey) {
+        document.getElementById('hud-mission-dots').innerHTML = zoneStations
+          .map(s => s.completed
+            ? `<span class="w-4 h-4 rounded-full bg-emerald-500 text-slate-950 font-black text-[10px] flex items-center justify-center shadow-[0_0_8px_#34d399]">✔</span>`
+            : `<span class="w-4 h-4 rounded-full bg-white/15 border border-amber-300/50 text-amber-200 font-bold text-[10px] flex items-center justify-center">؟</span>`)
+          .join('');
+        state.dotsKey = dotsKey;
+      }
+
+      const uncompleted = zoneStations.filter(s => !s.completed);
+      let targetPos = null;
+      let targetName = '';
+
+      if (uncompleted.length > 0) {
+        let nearest = uncompleted[0];
+        let minDist = player.pos.distanceTo(nearest.pos);
+        for (let i = 1; i < uncompleted.length; i++) {
+          const d = player.pos.distanceTo(uncompleted[i].pos);
+          if (d < minDist) {
+            minDist = d;
+            nearest = uncompleted[i];
+          }
+        }
+        targetPos = nearest.pos;
+        targetName = `ایستگاه ${toFa(zoneStations.indexOf(nearest) + 1)}`;
+      } else if (zIdx < 4) {
+        const sc = stairConnectors[zIdx];
+        targetPos = new THREE.Vector3(0, sc.startY, sc.startZ);
+        targetName = 'پله‌های لایه بعد 🪜';
+      } else {
+        targetPos = new THREE.Vector3(0, -32, -256);
+        targetName = 'مرکز زمین 🏅';
+      }
+
+      const dx = targetPos.x - player.pos.x;
+      const dz = targetPos.z - player.pos.z;
+      const dist = Math.round(Math.hypot(dx, dz));
+      document.getElementById('compass-label').textContent = targetName;
+      document.getElementById('compass-dist').textContent = `${toFa(dist)} متر`;
+
+      const sn = Math.sin(camYaw);
+      const cs = Math.cos(camYaw);
+      const fwd = -sn * dx - cs * dz;
+      const rgt = cs * dx - sn * dz;
+      const relDeg = Math.atan2(rgt, fwd) * (180 / Math.PI) - 90;
+      document.getElementById('compass-arrow').style.transform = `rotate(${relDeg}deg)`;
+    }
+
+    function renderShop() {
+      document.getElementById('shop-diamonds').textContent = toFa(state.diamonds);
+      document.getElementById('shop-stars').textContent = toFa(state.stars);
+
+      const shieldsEl = document.getElementById('shop-shields-list');
+      shieldsEl.innerHTML = '';
+      SHIELD_ITEMS.forEach(sh => {
+        const owned = state.shieldLevel >= sh.level;
+        const canBuy = !owned && state.diamonds >= sh.costDiamonds;
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-2xl border ${owned ? 'bg-emerald-500/15 border-emerald-400/50' : 'bg-white/5 border-white/15'} flex flex-col justify-between gap-2`;
+        card.innerHTML = `
+          <div>
+            <div class="font-extrabold text-xs sm:text-sm text-white">${sh.name}</div>
+            <div class="text-[11px] sm:text-xs text-slate-300 mt-1 leading-relaxed">${sh.desc}</div>
+          </div>
+          <div class="pt-1.5">
+            ${owned
+              ? `<span class="inline-block w-full text-center py-1.5 rounded-xl bg-emerald-500/25 text-emerald-300 text-xs font-extrabold">✔ فعال است</span>`
+              : `<button class="w-full py-2 rounded-xl font-extrabold text-xs transition ${canBuy ? 'bg-gradient-to-l from-amber-300 to-orange-500 text-slate-950 hover:brightness-110' : 'bg-white/10 text-slate-400'}">
+                  خرید با ${toFa(sh.costDiamonds)} 💎
+                </button>`
+            }
+          </div>
+        `;
+        if (!owned) {
+          card.querySelector('button').addEventListener('click', () => {
+            if (state.diamonds < sh.costDiamonds) {
+              showToast(`به ${toFa(sh.costDiamonds)} الماس نیاز دارید! 💎`);
+              return;
+            }
+            if (sh.level === 3 && state.shieldLevel < 2) {
+              showToast('ابتدا عایق سطح ۲ را تهیه کنید');
+              return;
+            }
+            state.diamonds -= sh.costDiamonds;
+            state.shieldLevel = sh.level;
+            sfx.buy();
+            updateStatsUI();
+            updateStairGates();
+            renderShop();
+            showToast(`🛡️ ${sh.name} فعال شد!`);
+            larzeyarSay(`${sh.name} فعال شد! حالا می‌توانی با خیال راحت‌تر پیش بروی.`);
+          });
+        }
+        shieldsEl.appendChild(card);
+      });
+
+      const outfitsEl = document.getElementById('shop-outfits-list');
+      outfitsEl.innerHTML = '';
+      OUTFIT_ITEMS.forEach(item => {
+        const unlocked = state.unlockedOutfits.has(item.id);
+        const equipped = state.equippedOutfit === item.id;
+        const canBuy = !unlocked && state.diamonds >= item.costDiamonds;
+
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-2xl border ${equipped ? 'bg-amber-400/15 border-amber-300/60' : 'bg-white/5 border-white/15'} flex items-center justify-between gap-2.5`;
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl border-2 border-white/50 shrink-0 shadow-md" style="background: ${item.swatch}"></div>
+            <div>
+              <div class="font-extrabold text-xs sm:text-sm text-white">${item.name}</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">${item.desc}</div>
+            </div>
+          </div>
+          <div class="shrink-0">
+            ${equipped
+              ? `<span class="px-2.5 py-1.5 rounded-xl bg-amber-300 text-slate-950 text-[11px] font-black">✔ پوشیده شده</span>`
+              : unlocked
+                ? `<button class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold">انتخاب</button>`
+                : `<button class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${canBuy ? 'bg-cyan-400 text-slate-950 hover:brightness-110' : 'bg-white/10 text-slate-400'}">${toFa(item.costDiamonds)} 💎</button>`
+            }
+          </div>
+        `;
+
+        const btn = card.querySelector('button');
+        if (btn) {
+          btn.addEventListener('click', () => {
+            if (!unlocked) {
+              if (state.diamonds < item.costDiamonds) {
+                showToast(`برای این پوشش به ${toFa(item.costDiamonds)} الماس نیاز دارید 💎`);
+                return;
+              }
+              state.diamonds -= item.costDiamonds;
+              state.unlockedOutfits.add(item.id);
+            }
+            state.equippedOutfit = item.id;
+            zahra.applyOutfit(item);
+            sfx.buy();
+            updateStatsUI();
+            renderShop();
+            showToast(`🧕 پوشش جدید انتخاب شد: ${item.name}`);
+          });
+        }
+        outfitsEl.appendChild(card);
+      });
+    }
+
+    function openShopModal() {
+      setGameMode('modal');
+      renderShop();
+      const m = document.getElementById('shop-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeShopModal() {
+      const m = document.getElementById('shop-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      setGameMode(document.getElementById('start-screen').classList.contains('hidden') ? 'play' : 'start');
+    }
+
+    function openZonesModal() {
+      setGameMode('modal');
+      const list = document.getElementById('zones-list');
+      list.innerHTML = '';
+
+      ZONES_DATA.forEach((z, idx) => {
+        const zStations = stationObjects.filter(s => s.zoneId === idx);
+        const doneCount = zStations.filter(s => s.completed).length;
+        const shieldLocked = state.shieldLevel < z.reqShield;
+        const pathLocked = !stairConnectors.slice(0, idx).every(sc => sc.unlocked);
+        const locked = shieldLocked || pathLocked;
+
+        const row = document.createElement('button');
+        row.className = `w-full text-right p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${
+          locked ? 'bg-white/5 border-white/10 opacity-60' : 'bg-white/10 hover:bg-white/15 border-white/20'
+        }`;
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-full bg-amber-300 text-slate-950 font-black text-sm flex items-center justify-center shrink-0">${toFa(idx + 1)}</span>
+            <div>
+              <div class="font-extrabold text-sm text-white">${z.name}</div>
+              <div class="text-xs text-slate-300">${z.depthLabel} • دما: ${z.tempLabel}</div>
+            </div>
+          </div>
+          <div class="text-xs font-extrabold ${locked ? 'text-orange-300' : 'text-emerald-300'}">
+            ${shieldLocked ? `🔒 عایق سطح ${toFa(z.reqShield)}` : pathLocked ? '🔒 لایه‌های قبلی' : `${toFa(doneCount)}/${toFa(zStations.length)} ✔`}
+          </div>
+        `;
+        row.addEventListener('click', () => {
+          if (shieldLocked) {
+            showToast(`ابتدا از فروشگاه عایق سطح ${toFa(z.reqShield)} را بخرید 🛡️`);
+            return;
+          }
+          if (pathLocked) {
+            showToast('ابتدا ایستگاه‌های لایه‌های قبلی را کامل کن 🔒');
+            return;
+          }
+          const targetArena = arenas[idx];
+          player.pos.copy(targetArena.spawnPos);
+          player.velY = 0;
+          player.currentZone = idx;
+          player.announcedZone = -1;
+          player.safePos.copy(targetArena.spawnPos);
+          camYaw = Math.PI;
+          closeZonesModal();
+          showToast(`انتقال به ${z.name}`);
+        });
+        list.appendChild(row);
+      });
+
+      const zm = document.getElementById('zones-modal');
+      zm.classList.remove('hidden');
+      zm.classList.add('flex');
+    }
+
+    function closeZonesModal() {
+      const zm = document.getElementById('zones-modal');
+      zm.classList.add('hidden');
+      zm.classList.remove('flex');
+      setGameMode('play');
+    }
+
+    function openStationModal(stObj) {
+      setGameMode('modal');
+      state.activeStation = stObj;
+      state.qIndex = 0;
+
+      const d = stObj.data;
+      document.getElementById('st-icon').textContent = d.icon;
+      document.getElementById('st-layer-tag').textContent = `${ZONES_DATA[stObj.zoneId].name} • ${ZONES_DATA[stObj.zoneId].depthLabel}`;
+      document.getElementById('st-title').textContent = d.title;
+      document.getElementById('st-lesson-text').textContent = d.lesson;
+
+      document.getElementById('st-lesson-box').classList.remove('hidden');
+      document.getElementById('st-quiz-box').classList.add('hidden');
+
+      const modal = document.getElementById('station-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      larzeyarSay(`${d.title}. ${d.lesson}`);
+    }
+
+    function renderStationQuestion() {
+      const stObj = state.activeStation;
+      const qs = stObj.data.questions;
+      const qData = qs[state.qIndex];
+
+      document.getElementById('st-q-progress').textContent = `پرسش ${toFa(state.qIndex + 1)} از ${toFa(qs.length)}`;
+      document.getElementById('st-q-text').textContent = qData.q;
+
+      const fb = document.getElementById('st-feedback');
+      const nextRow = document.getElementById('st-next-row');
+      fb.classList.add('hidden');
+      nextRow.classList.add('hidden');
+
+      const indexed = qData.options.map((text, idx) => ({ text, isCorrect: idx === qData.correct }));
+      for (let i = indexed.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+      }
+
+      const optsBox = document.getElementById('st-options');
+      optsBox.innerHTML = '';
+      let answered = false;
+
+      indexed.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-right p-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs sm:text-base font-semibold transition flex items-center gap-3';
+        btn.innerHTML = `<span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/15 flex items-center justify-center text-xs font-black shrink-0">${toFa(i + 1)}</span><span>${opt.text}</span>`;
+
+        btn.addEventListener('click', () => {
+          if (answered) return;
+          answered = true;
+
+          Array.from(optsBox.children).forEach((b, bi) => {
+            b.disabled = true;
+            if (opt.isCorrect && indexed[bi].isCorrect) b.classList.add('bg-emerald-500/35', 'border-emerald-400');
+            else if (bi === i) b.classList.add('bg-rose-500/35', 'border-rose-400');
+            else b.classList.add('opacity-60');
+          });
+
+          fb.classList.remove('hidden');
+          if (opt.isCorrect) {
+            const firstTime = !stObj.completed && state.qIndex === qs.length - 1;
+            if (firstTime) {
+              state.stars += 1;
+              state.diamonds += 1;
+              state.score += 30;
+              updateStatsUI();
+            }
+            sfx.correct();
+            fb.className = 'mt-3 p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed bg-emerald-500/20 border border-emerald-400/50 text-emerald-100';
+            fb.innerHTML = `<strong class="text-emerald-300 block mb-1">✅ آفرین زهرا! ${firstTime ? '(+۱ ⭐ و +۱ 💎 جایزه گرفتی)' : ''}</strong>${qData.exp}`;
+            larzeyarSay(`آفرین زهرا! پاسخ درست است. ${qData.exp}`);
+          } else {
+            sfx.wrong();
+            fb.className = 'mt-3 p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed bg-rose-500/20 border border-rose-400/50 text-rose-100';
+            fb.innerHTML = `<strong class="text-rose-300 block mb-1">❌ این پاسخ درست نیست.</strong>${qData.exp}`;
+            larzeyarSay(`این گزینه درست نبود. ${qData.exp}`);
+          }
+
+          nextRow.classList.remove('hidden');
+          state.lastCorrect = opt.isCorrect;
+          document.getElementById('btn-st-next').textContent = !opt.isCorrect
+            ? '🔁 تلاش دوباره'
+            : state.qIndex < qs.length - 1 ? 'پرسش بعدی ←' : 'ثبت تیک سبز و تکمیل ایستگاه ✔';
+        });
+
+        optsBox.appendChild(btn);
+      });
+    }
+
+    function closeStationModal(completed = false) {
+      const modal = document.getElementById('station-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+
+      if (completed && state.activeStation) {
+        setStationCompletedVisual(state.activeStation, true);
+        updateStairGates();
+        updateZoneHUD();
+
+        const zIdx = state.activeStation.zoneId;
+        if (isZoneStationsCompleted(zIdx) && zIdx < 4) {
+          const reqSh = ZONES_DATA[zIdx].nextShieldReq;
+          if (state.shieldLevel >= reqSh) {
+            showToast('✨ تیک‌های این لایه کامل شد! پله‌های پایین باز است');
+            larzeyarSay('عالی بود زهرا! هر دو سؤال ایستگاه تمام شد و پله‌های پایین باز شدند.');
+          } else {
+            showToast(`✔ ایستگاه‌ها تمام شد! برای پله‌ها عایق سطح ${toFa(reqSh)} را از فروشگاه بخر`);
+            larzeyarSay(`ایستگاه‌ها تیک سبز گرفتند. برای رفتن به پله‌های بعدی از فروشگاه عایق سطح ${toFa(reqSh)} را تهیه کن.`);
+          }
+        } else {
+          showToast(`✔ ${state.activeStation.data.title} انجام شد!`);
+        }
+
+        if (zIdx === 4 && isZoneStationsCompleted(4) && !state.victoryShown) {
+          state.victoryShown = true;
+          larzeyarSay('تبریک زهرا! به عمق ۶,۴۰۰ کیلومتری و مرکز زمین رسیدیم!');
+          setTimeout(() => {
+            setGameMode('victory');
+            document.getElementById('vic-stars').textContent = toFa(state.stars);
+            document.getElementById('vic-diamonds').textContent = toFa(state.diamonds);
+            document.getElementById('vic-score').textContent = toFa(state.score);
+            const vm = document.getElementById('victory-modal');
+            vm.classList.remove('hidden');
+            vm.classList.add('flex');
+          }, 400);
+          return;
+        }
+      }
+      setGameMode('play');
+    }
+
+    const keys = {};
+    const joyInput = { x: 0, y: 0 };
+    let touchSprinting = false;
+
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (state.mode === 'pause' && e.code === 'Escape') { resumeGame(); return; }
+      if (state.mode === 'play') {
+        if (e.code === 'Space') { e.preventDefault(); jumpPlayer(); }
+        else if ((e.code === 'KeyE' || e.code === 'Enter') && state.nearStation) {
+          openStationModal(state.nearStation);
+        } else if (e.code === 'Escape' || e.code === 'KeyP') {
+          pauseGame();
+        }
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+    function jumpPlayer() {
+      if (player.onGround) {
+        player.velY = 8.2;
+        player.onGround = false;
+        sfx.jump();
+      }
+    }
+
+    let camYaw = Math.PI;
+    let camPitch = 0.34;
+    let camDist = 6.5;
+
+    let mouseDragging = false;
+    let prevMouse = { x: 0, y: 0 };
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      mouseDragging = true;
+      prevMouse = { x: e.clientX, y: e.clientY };
+      sfx.unlock();
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!mouseDragging || state.mode !== 'play') return;
+      const dx = e.clientX - prevMouse.x;
+      const dy = e.clientY - prevMouse.y;
+      prevMouse = { x: e.clientX, y: e.clientY };
+      camYaw -= dx * 0.0065;
+      camPitch = Math.max(0.08, Math.min(1.05, camPitch + dy * 0.005));
+    });
+    window.addEventListener('mouseup', () => { mouseDragging = false; });
+    canvas.addEventListener('wheel', (e) => {
+      camDist = Math.max(3.6, Math.min(12.5, camDist + e.deltaY * 0.0045));
+    }, { passive: true });
+
+    const joyArea = document.getElementById('joy-area');
+    const joyBase = document.getElementById('joy-base');
+    const joyKnob = document.getElementById('joy-knob');
+    const camTouchArea = document.getElementById('cam-touch-area');
+
+    let joyTouchId = null;
+    let joyOrigin = { x: 0, y: 0 };
+
+    joyArea.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      sfx.unlock();
+      if (joyTouchId !== null) return;
+      const t = e.changedTouches[0];
+      joyTouchId = t.identifier;
+      const r = joyBase.getBoundingClientRect();
+      joyOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      joyBase.classList.remove('opacity-65');
+      joyBase.classList.add('opacity-100');
+      updateJoystickTouch(t);
+    }, { passive: false });
+
+    joyArea.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joyTouchId) {
+          updateJoystickTouch(e.changedTouches[i]);
+        }
+      }
+    }, { passive: false });
+
+    function releaseJoystickTouch(e) {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joyTouchId) {
+          joyTouchId = null;
+          joyInput.x = 0;
+          joyInput.y = 0;
+          joyKnob.style.transform = 'translate(0px, 0px)';
+          joyBase.classList.add('opacity-65');
+          joyBase.classList.remove('opacity-100');
+        }
+      }
+    }
+    joyArea.addEventListener('touchend', releaseJoystickTouch);
+    joyArea.addEventListener('touchcancel', releaseJoystickTouch);
+
+    function updateJoystickTouch(t) {
+      const maxR = 40;
+      let dx = t.clientX - joyOrigin.x;
+      let dy = t.clientY - joyOrigin.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyInput.x = dx / maxR;
+      joyInput.y = dy / maxR;
+    }
+
+    let camTouchId = null;
+    let prevCamTouch = { x: 0, y: 0 };
+
+    camTouchArea.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      sfx.unlock();
+      if (camTouchId !== null) return;
+      const t = e.changedTouches[0];
+      camTouchId = t.identifier;
+      prevCamTouch = { x: t.clientX, y: t.clientY };
+    }, { passive: false });
+
+    camTouchArea.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (state.mode !== 'play') return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === camTouchId) {
+          const dx = t.clientX - prevCamTouch.x;
+          const dy = t.clientY - prevCamTouch.y;
+          prevCamTouch = { x: t.clientX, y: t.clientY };
+          camYaw -= dx * 0.0075;
+          camPitch = Math.max(0.08, Math.min(1.05, camPitch + dy * 0.006));
+        }
+      }
+    }, { passive: false });
+
+    function releaseCamTouch(e) {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === camTouchId) {
+          camTouchId = null;
+        }
+      }
+    }
+    camTouchArea.addEventListener('touchend', releaseCamTouch);
+    camTouchArea.addEventListener('touchcancel', releaseCamTouch);
+
+    document.getElementById('btn-touch-jump').addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      jumpPlayer();
+    }, { passive: false });
+
+    document.getElementById('btn-touch-sprint').addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      touchSprinting = !touchSprinting;
+      e.currentTarget.classList.toggle('bg-amber-400/35', touchSprinting);
+    }, { passive: false });
+
+    document.getElementById('btn-touch-interact').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (state.nearStation && state.mode === 'play') openStationModal(state.nearStation);
+    });
+
+    function pauseGame() {
+      if (state.mode !== 'play') return;
+      setGameMode('pause');
+      const pm = document.getElementById('pause-modal');
+      pm.classList.remove('hidden');
+      pm.classList.add('flex');
+    }
+
+    function resumeGame() {
+      const pm = document.getElementById('pause-modal');
+      pm.classList.add('hidden');
+      pm.classList.remove('flex');
+      setGameMode('play');
+    }
+
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      sfx.unlock();
+      if (IS_TOUCH) {
+        try {
+          const el = document.documentElement;
+          (el.requestFullscreen ? el.requestFullscreen() : Promise.resolve())
+            .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'))
+            .catch(() => {});
+        } catch (e) {}
+      }
+      document.getElementById('start-screen').classList.add('hidden');
+      const hud = document.getElementById('hud');
+      hud.classList.remove('hidden');
+      hud.classList.add('flex');
+      setGameMode('play');
+      scheduleOrientationSync();
+      showToast('در پوسته زمین بگرد، ۲ سؤال هر ایستگاه را جواب بده و از پله‌ها برو! 🧭');
+      larzeyarSay(ZONES_DATA[0].larzeyarIntro, true);
+    });
+
+    document.getElementById('btn-pause').addEventListener('click', pauseGame);
+    document.getElementById('btn-resume-game').addEventListener('click', resumeGame);
+    document.getElementById('btn-pause-shop').addEventListener('click', () => {
+      document.getElementById('pause-modal').classList.add('hidden');
+      document.getElementById('pause-modal').classList.remove('flex');
+      openShopModal();
+    });
+    document.getElementById('btn-pause-zones').addEventListener('click', () => {
+      document.getElementById('pause-modal').classList.add('hidden');
+      document.getElementById('pause-modal').classList.remove('flex');
+      openZonesModal();
+    });
+    document.getElementById('btn-pause-restart').addEventListener('click', () => {
+      const ar = arenas[player.currentZone];
+      player.pos.copy(ar.spawnPos);
+      player.velY = 0;
+      camYaw = Math.PI;
+      resumeGame();
+      showToast('بازگشت به نقطه شروع این لایه');
+    });
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      try {
+        if (document.fullscreenElement) {
+          document.exitFullscreen();
+        } else if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().then(() => {
+            if (IS_TOUCH && screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch(() => {});
+            }
+          }).catch(() => {});
+        }
+      } catch (e) {}
+      setTimeout(scheduleOrientationSync, 150);
+    });
+
+    document.getElementById('btn-open-shop').addEventListener('click', openShopModal);
+    document.getElementById('btn-menu-shop').addEventListener('click', openShopModal);
+    document.getElementById('btn-close-shop').addEventListener('click', closeShopModal);
+
+    document.getElementById('btn-open-zones').addEventListener('click', openZonesModal);
+    document.getElementById('btn-close-zones').addEventListener('click', closeZonesModal);
+
+    document.getElementById('btn-barrier-shop').addEventListener('click', () => {
+      document.getElementById('barrier-modal').classList.add('hidden');
+      document.getElementById('barrier-modal').classList.remove('flex');
+      openShopModal();
+    });
+    document.getElementById('btn-barrier-close').addEventListener('click', () => {
+      document.getElementById('barrier-modal').classList.add('hidden');
+      document.getElementById('barrier-modal').classList.remove('flex');
+      setGameMode('play');
+    });
+
+    document.getElementById('btn-show-help').addEventListener('click', () => {
+      if (state.mode !== 'modal') state.modeBeforeHelp = state.mode;
+      setGameMode('modal');
+      document.getElementById('help-modal').classList.remove('hidden');
+      document.getElementById('help-modal').classList.add('flex');
+    });
+    document.getElementById('btn-help-hud').addEventListener('click', () => {
+      if (state.mode !== 'modal') state.modeBeforeHelp = state.mode;
+      setGameMode('modal');
+      document.getElementById('help-modal').classList.remove('hidden');
+      document.getElementById('help-modal').classList.add('flex');
+    });
+    document.getElementById('btn-close-help').addEventListener('click', () => {
+      setGameMode(state.modeBeforeHelp || 'play');
+      document.getElementById('help-modal').classList.add('hidden');
+      document.getElementById('help-modal').classList.remove('flex');
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      sfx.unlock();
+      e.currentTarget.textContent = sfx.toggle() ? '🔊' : '🔇';
+    });
+
+    document.getElementById('btn-st-later').addEventListener('click', () => closeStationModal(false));
+    document.getElementById('btn-st-quiz').addEventListener('click', () => {
+      document.getElementById('st-lesson-box').classList.add('hidden');
+      document.getElementById('st-quiz-box').classList.remove('hidden');
+      renderStationQuestion();
+    });
+    document.getElementById('btn-st-next').addEventListener('click', () => {
+      const qs = state.activeStation.data.questions;
+      if (!state.lastCorrect) { renderStationQuestion(); return; }
+      if (state.qIndex < qs.length - 1) {
+        state.qIndex++;
+        renderStationQuestion();
+      } else {
+        closeStationModal(true);
+      }
+    });
+
+    document.getElementById('btn-restart-all').addEventListener('click', () => {
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('victory-modal').classList.remove('flex');
+      Object.assign(state, { stars: 0, diamonds: 2, score: 0, shieldLevel: 1, victoryShown: false });
+      player.pos.copy(arenas[0].spawnPos);
+      player.safePos.copy(arenas[0].spawnPos);
+      player.velY = 0;
+      player.currentZone = 0;
+      player.announcedZone = 0;
+      camYaw = Math.PI;
+      stationObjects.forEach(s => setStationCompletedVisual(s, false));
+      collectibles.forEach(c => { c.got = false; c.mesh.visible = true; });
+      updateStairGates();
+      updateStatsUI();
+      setGameMode('play');
+      larzeyarSay(ZONES_DATA[0].larzeyarIntro, true);
+    });
+
+    document.getElementById('btn-explore-core').addEventListener('click', () => {
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('victory-modal').classList.remove('flex');
+      setGameMode('play');
+    });
+
+    const clock = new THREE.Clock();
+
+    function updatePlayer(dt, elapsed) {
+      if (state.mode !== 'play') return;
+      state.barrierCooldown = Math.max(0, state.barrierCooldown - dt);
+
+      let fwd = 0, right = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) fwd += 1;
+      if (keys['KeyS'] || keys['ArrowDown']) fwd -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) right += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) right -= 1;
+
+      if (Math.abs(joyInput.x) > 0.08 || Math.abs(joyInput.y) > 0.08) {
+        right += joyInput.x;
+        fwd -= joyInput.y;
+      }
+
+      const len = Math.hypot(fwd, right);
+      const moving = len > 0.05;
+      const sprinting = (keys['ShiftLeft'] || keys['ShiftRight'] || touchSprinting) && moving;
+      const speed = sprinting ? 7.8 : 4.8;
+
+      if (moving) {
+        const nf = fwd / Math.max(1, len);
+        const nr = right / Math.max(1, len);
+        const camF = new THREE.Vector2(-Math.sin(camYaw), -Math.cos(camYaw));
+        const camR = new THREE.Vector2(Math.cos(camYaw), -Math.sin(camYaw));
+
+        const vx = camF.x * nf + camR.x * nr;
+        const vz = camF.y * nf + camR.y * nr;
+
+        player.pos.x += vx * speed * dt;
+        player.pos.z += vz * speed * dt;
+
+        const targetRot = Math.atan2(vx, vz);
+        let diff = targetRot - player.rotY;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        player.rotY += diff * Math.min(1, dt * 12);
+      }
+
+      for (const ob of obstacleCyls) {
+        if (player.pos.y < ob.y0 || player.pos.y > ob.y1) continue;
+        const dx = player.pos.x - ob.x;
+        const dz = player.pos.z - ob.z;
+        const d = Math.hypot(dx, dz);
+        const minD = ob.r + 0.36;
+        if (d < minD && d > 0.001) {
+          player.pos.x = ob.x + (dx / d) * minD;
+          player.pos.z = ob.z + (dz / d) * minD;
+        }
+      }
+
+      if (player.currentZone === 4) {
+        const dCore = Math.hypot(player.pos.x, player.pos.z - (-256));
+        if (dCore < 3.4 && dCore > 0.001) {
+          player.pos.x = (player.pos.x / dCore) * 3.4;
+          player.pos.z = -256 + ((player.pos.z - (-256)) / dCore) * 3.4;
+        }
+      }
+
+      for (const sc of stairConnectors) {
+        if (!sc.unlocked) {
+          if (Math.abs(player.pos.x) < sc.halfW + 0.3 &&
+              player.pos.z < sc.startZ + 2.1 && player.pos.z > sc.startZ &&
+              Math.abs(player.pos.y - sc.startY) < 2.2) {
+            player.pos.z = sc.startZ + 2.6;
+            if (state.barrierCooldown <= 0) {
+              state.barrierCooldown = 1.6;
+              const zData = ZONES_DATA[sc.fromZoneId];
+              const stationsDone = isZoneStationsCompleted(sc.fromZoneId);
+              setGameMode('modal');
+              if (!stationsDone) {
+                document.getElementById('barrier-title').textContent = 'ایستگاه‌های علمی این لایه کامل نشده!';
+                document.getElementById('barrier-desc').textContent =
+                  `برای باز شدن پله‌های ورود به لایه بعدی، ابتدا به ۲ پرسش هر ایستگاه علمی در «${zData.name}» پاسخ دهید تا تیک سبز (✔) بگیرند.`;
+              } else {
+                document.getElementById('barrier-title').textContent = `نیاز به عایق حرارتی سطح ${toFa(zData.nextShieldReq)}`;
+                document.getElementById('barrier-desc').textContent =
+                  `ایستگاه‌های علمی این لایه تکمیل شدند! اما لایه بعدی بسیار داغ‌تر است. وارد فروشگاه شوید و با الماس‌های خود «عایق حرارتی سطح ${toFa(zData.nextShieldReq)}» را بخرید.`;
+              }
+              const bm = document.getElementById('barrier-modal');
+              bm.classList.remove('hidden');
+              bm.classList.add('flex');
+            }
+          }
+        }
+      }
+
+      let corridor = null;
+      for (const sc of stairConnectors) {
+        const near = sc.fromZoneId === player.currentZone || sc.toZoneId === player.currentZone;
+        if (!near || !sc.unlocked) continue;
+        const inRange = player.pos.z <= sc.startZ + 2.2 && player.pos.z >= sc.endZ - 2.2;
+        const deep = player.pos.z < sc.startZ + 0.9 && player.pos.z > sc.endZ - 0.9;
+        if (inRange && (deep || Math.abs(player.pos.x) <= sc.halfW - 0.3)) {
+          corridor = sc;
+          player.pos.x = THREE.MathUtils.clamp(player.pos.x, -sc.halfW + 0.3, sc.halfW - 0.3);
+          break;
+        }
+      }
+      player.corridor = corridor;
+
+      if (!corridor) {
+        const ar = arenas[player.currentZone];
+        const dx = player.pos.x - ar.cx;
+        const dz = player.pos.z - ar.cz;
+        const dist = Math.hypot(dx, dz);
+        const maxR = ar.radius - 0.4;
+        if (dist > maxR) {
+          player.pos.x = ar.cx + (dx / dist) * maxR;
+          player.pos.z = ar.cz + (dz / dist) * maxR;
+        }
+      }
+
+      const ground = queryGroundHeight(player.pos.x, player.pos.z, player.pos.y);
+      const wasOnGround = player.onGround && player.velY <= 0;
+      player.velY -= 21 * dt;
+      player.pos.y += player.velY * dt;
+
+      const snapDown = wasOnGround && player.pos.y - ground.y <= 0.62;
+      if (ground.y > -9000 && (player.pos.y <= ground.y || snapDown)) {
+        player.pos.y = ground.y;
+        player.velY = 0;
+        player.onGround = true;
+        player.onMetal = ground.isMetal;
+        player.currentZone = ground.zoneIdx;
+        player.safePos.copy(player.pos);
+      } else {
+        player.onGround = false;
+      }
+
+      if (player.pos.y < player.safePos.y - 8) {
+        player.pos.copy(player.safePos);
+        player.velY = 0;
+        showToast('بازگشت به نقطه امن 👣');
+      }
+
+      zahra.root.position.copy(player.pos);
+      sunLight.position.set(player.pos.x + 16, player.pos.y + 36, player.pos.z + 18);
+      sunLight.target.position.copy(player.pos);
+      sunLight.target.updateMatrixWorld();
+      zahra.root.rotation.y = player.rotY;
+
+      if (moving && player.onGround) {
+        const rate = sprinting ? 13 : 8.8;
+        player.gaitPhase += dt * rate;
+        const s = Math.sin(player.gaitPhase);
+        const c = Math.cos(player.gaitPhase);
+
+        const tick = Math.floor(player.gaitPhase / Math.PI);
+        if (tick !== player.lastStepCycle) {
+          player.lastStepCycle = tick;
+          sfx.step(player.onMetal);
+        }
+
+        const stride = sprinting ? 0.68 : 0.46;
+        zahra.leftLeg.hip.rotation.x = s * stride;
+        zahra.rightLeg.hip.rotation.x = -s * stride;
+        zahra.leftLeg.knee.rotation.x = Math.max(0, -c) * 0.68;
+        zahra.rightLeg.knee.rotation.x = Math.max(0, c) * 0.68;
+
+        zahra.leftArm.shoulder.rotation.x = -s * stride * 0.72;
+        zahra.rightArm.shoulder.rotation.x = s * stride * 0.72;
+        zahra.leftArm.elbow.rotation.x = -0.25 - Math.max(0, s) * 0.3;
+        zahra.rightArm.elbow.rotation.x = -0.25 - Math.max(0, -s) * 0.3;
+
+        zahra.pelvis.position.y = 0.88 + Math.abs(c) * 0.032;
+        zahra.torsoGroup.rotation.x = sprinting ? 0.14 : 0.04;
+      } else if (!player.onGround) {
+        zahra.leftLeg.hip.rotation.x = -0.35;
+        zahra.leftLeg.knee.rotation.x = 0.55;
+        zahra.rightLeg.hip.rotation.x = 0.25;
+        zahra.rightLeg.knee.rotation.x = 0.3;
+        zahra.leftArm.shoulder.rotation.z = -0.4;
+        zahra.rightArm.shoulder.rotation.z = 0.4;
+      } else {
+        const br = Math.sin(elapsed * 2.2);
+        zahra.leftLeg.hip.rotation.x *= 0.84;
+        zahra.rightLeg.hip.rotation.x *= 0.84;
+        zahra.leftLeg.knee.rotation.x *= 0.84;
+        zahra.rightLeg.knee.rotation.x *= 0.84;
+        zahra.leftArm.shoulder.rotation.x *= 0.84;
+        zahra.rightArm.shoulder.rotation.x *= 0.84;
+        zahra.leftArm.shoulder.rotation.z = -0.08 + br * 0.02;
+        zahra.rightArm.shoulder.rotation.z = 0.08 - br * 0.02;
+        zahra.pelvis.position.y = 0.88 + br * 0.012;
+        zahra.torsoGroup.rotation.x *= 0.85;
+      }
+
+      let found = null;
+      for (const st of stationObjects) {
+        if (player.pos.distanceTo(st.pos) < 3.0) { found = st; break; }
+      }
+      state.nearStation = found;
+      const promptEl = document.getElementById('interact-prompt');
+      const touchBtn = document.getElementById('btn-touch-interact');
+      if (found) {
+        document.getElementById('interact-text').textContent =
+          found.completed ? `✔ مرور ${found.data.title}` : `بررسی ${found.data.title} (۲ سؤال)`;
+        promptEl.classList.remove('hidden');
+        promptEl.classList.add('flex');
+        touchBtn.classList.remove('hidden');
+      } else {
+        promptEl.classList.add('hidden');
+        promptEl.classList.remove('flex');
+        touchBtn.classList.add('hidden');
+      }
+
+      for (const item of collectibles) {
+        if (item.got) continue;
+        if (player.pos.distanceTo(item.mesh.position) < 1.45) {
+          item.got = true;
+          item.mesh.visible = false;
+          if (item.kind === 'diamond') {
+            state.diamonds++;
+            state.score += 30;
+            sfx.diamond();
+            showToast('💎 الماس جمع شد! قابل استفاده در فروشگاه');
+          } else {
+            state.stars++;
+            state.score += 10;
+            sfx.star();
+          }
+          updateStatsUI();
+        }
+      }
+
+      updateZoneHUD();
+    }
+
+    function updateCamera(dt, elapsed) {
+      if (state.mode === 'start') {
+        const a = elapsed * 0.35;
+        camera.position.set(
+          player.pos.x + Math.cos(a) * 3.8,
+          player.pos.y + 1.65,
+          player.pos.z + Math.sin(a) * 3.8
+        );
+        camera.lookAt(player.pos.x, player.pos.y + 1.25, player.pos.z);
+        return;
+      }
+
+      const lookTarget = new THREE.Vector3(player.pos.x, player.pos.y + 1.32, player.pos.z);
+      const dist = player.corridor ? Math.min(camDist, 4.6) : camDist;
+      const ox = Math.sin(camYaw) * Math.cos(camPitch) * dist;
+      const oy = Math.sin(camPitch) * dist;
+      const oz = Math.cos(camYaw) * Math.cos(camPitch) * dist;
+
+      const desired = new THREE.Vector3(lookTarget.x + ox, lookTarget.y + oy, lookTarget.z + oz);
+
+      if (player.corridor) {
+        const lim = player.corridor.halfW - 0.3;
+        desired.x = THREE.MathUtils.clamp(desired.x, -lim, lim);
+      }
+
+      const minCamY = player.pos.y + 0.55;
+      if (desired.y < minCamY) desired.y = minCamY;
+
+      camera.position.lerp(desired, Math.min(1, dt * 9));
+      camera.lookAt(lookTarget);
+    }
+
+    function updateEffects(elapsed, dt) {
+      if (outerCoreShaderUniforms) {
+        outerCoreShaderUniforms.uTime.value = elapsed;
+      }
+      stationObjects.forEach((st, i) => {
+        st.gem.rotation.y += dt * 1.8;
+        st.gem.position.y = 1.35 + Math.sin(elapsed * 2.5 + i) * 0.1;
+        st.halo.rotation.z += dt * 1.4;
+        st.badgeSprite.position.y = 2.65 + Math.sin(elapsed * 2.8 + i) * 0.14;
+      });
+      collectibles.forEach((c, i) => {
+        if (c.got) return;
+        c.mesh.rotation.y += dt * 2.2;
+        c.mesh.position.y = c.baseY + Math.sin(elapsed * 2.8 + i) * 0.12;
+      });
+      animatedItems.forEach(ac => {
+        ac.mesh.rotation.y += dt * ac.speed;
+        ac.ring.rotation.x += dt * 0.9;
+        ac.ring.rotation.y += dt * 0.6;
+      });
+      stairConnectors.forEach((sc, i) => {
+        if (!sc.unlocked) {
+          sc.gateMesh.material.opacity = 0.4 + Math.sin(elapsed * 4 + i) * 0.14;
+        }
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      updatePlayer(dt, elapsed);
+      updateCamera(dt, elapsed);
+      updateEffects(elapsed, dt);
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      syncRendererViewport();
+      animate();
+    };
+  </script>
+</body>
+</html>
